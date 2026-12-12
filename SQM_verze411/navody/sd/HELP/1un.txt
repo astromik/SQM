@@ -4,11 +4,11 @@ Kalibrace a informace o naklonomeru
 Naklonomer se kalibruje pres seriovou linku prikazem #Nk .
 
 Po zadani prikazu #Nk se spusti pruvodce, ktery ma ale jen 2 kroky:
-1)	polozit krabicku horizontalne a odeslat libovolny znak do seriove linky:
+1)  polozit krabicku horizontalne a odeslat libovolny znak do seriove linky:
        Poloz SQM horizontalne
        >>
 
-2)	postavit krabicku vertikalne a odeslat libovolny znak do seriove linky:
+2)  postavit krabicku vertikalne a odeslat libovolny znak do seriove linky:
        Postav SQM svisle
        >>
 

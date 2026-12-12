@@ -53,8 +53,8 @@ desetinny oddelovac: carka             #O,1
 uzavirat polozky do uvozovek           #O"1
 oddelovac polozek: tabulator           #Oot
 
-  pol. 	 EEPROM 	  sek_1970  	    datum   	    cas   	 dvt	 zona 	  jas  	   jas   	
-"00533"	"019852"	"1716890415"	"28.05.2024"	"10:00:15"	"Ut"	"SELC"	"11984"	"11,984"	
+  pol.   EEPROM     sek_1970        datum         cas     dvt    zona     jas      jas
+"00533" "019852"  "1716890415"  "28.05.2024"   "10:00:15" "Ut"  "SELC"   "11984"  "11,984"
 
 ------------------------------------
  

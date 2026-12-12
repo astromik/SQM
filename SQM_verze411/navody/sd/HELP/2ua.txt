@@ -68,7 +68,7 @@ Kdyz od zapnuti napajeni jeste nedoslo k mereni svetla, zobrazi se varovani: "Ne
            Format:    data
            Obsah:     datum + jas + detaily jasu + naklon + azimut + poloha Slunce a Mesice 
 
-       (data se odesílají jako samostatne bajty)
+       (data se odesilaji jako samostatne bajty)
        0x68, 0x2B, 0xBF, 0x44, 0x33, 0xFC, 0x0E, 0x00, 0x45, 0x20, 0x35, 0x00, 0x27, 0x04, 0x01, 0x28, 0x48, 0x41, 0x39
                                                                                                 
 

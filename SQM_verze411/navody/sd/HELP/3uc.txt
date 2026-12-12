@@ -15,19 +15,19 @@ Mimo to je mozne zadat jeste specialni intervaly pro cas v minutach:
 
 Priklady:
 prikaz: 
-   		%C 15
+      %C 15
 
 odpoved:
-   		puvodni casovani: 30 [s]
-   		nove casovani: 15 [s]
+      puvodni casovani: 30 [s]
+      nove casovani: 15 [s]
 
 
 prikaz: 
-   		%C 253
+      %C 253
 
 odpoved:
-   		puvodni casovani: 15 [s]
-   		nove casovani: 10 [min]
+      puvodni casovani: 15 [s]
+      nove casovani: 10 [min]
 
 
 Nastaveni intervalu  sekundach je mozne i pres menu - polozka "  int" . 

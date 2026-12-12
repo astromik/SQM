@@ -10,7 +10,7 @@ Vystupem teto funkce je tabulka znaku, ktera zacina "CHAR:", verzi ("008:") a ja
 
 Mezi temito radky je vypis ovladacich znaku pro vsechny seriove funkce.
 Kazdy radek obsahuje v prvnich 3 znacich index, 
-následuje prefix (' ', '#', '@', '%', '*')
+nasleduje prefix (' ', '#', '@', '%', '*')
  a vlastni ovladaci znak. Tyto informace jsou oddeleny stredniky. Kazda radka je zakoncena znaky <CR>+<LF>
 
 Priklad s vyberem nekolika kodu:

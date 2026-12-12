@@ -1,0 +1,39 @@
+Generovani tajneho registracniho klice pro webovou databazi
+=============================================================
+
+Klic se generuje pri prvnim spusteni funkce @+ 
+
+Vysledkem je 8-mistny nahodny kod slozey s pismen a cisel (zalezi na velikosti znaku).
+
+priklad:
+
+... generuji novy registracni klic
+
+----------
+Unikatni identifikace: 
+0x002900313034510932373331 
+Tajny registracni klic: 
+bZKD0Ion
+----------
+
+
+
+Tento kod obsahuje i jednoduchy kontrolni soucet pro zabraneni pripadnym preklepum.
+Vygenerovany kod zustava trvale ulozeny v EEPROM a nemaze se ani pri aktualizaci programu, nebo pri formatovani.
+Je zajisteno, ze se kod neda ziskat z pristroje jinym zpusoben, nez zobrazenim v seriove lince prikazem @+.
+Neuklada se ani do zalohy systemove EEPROM. Neda se prepsat ani stahnout primym pristupem do EEPROM
+
+Kod je mozne ve webove databazi pouzit jako dukaz vlastnictvi pristroje pri zapomenutem hesle, nebo pri aktivaci docasne deaktivovaneho pristroje.
+
+
+Jedinou moznosti smazani kodu je prikaz:
+  @W951,999  
+
+ktery kod v EEPROM smaze a pri dalsim pokusu o jeho zobrazeni se vygeneruje kod novy.
+
+Tim se ovsem ztrati pristup ke starym zaznamum webove databaze. Obnoveni pristupu je mozne resit primo pres administratora,
+ ktery bude pozadovat jiny dukaz vlastnictvi pristroje.
+Na jeho zaklade pak pristroj rucne smaze z databaze a umozni jeho novou registraci (s novym registracnim kodem).
+Pri zachovani unikatniho cisla pristroje (cislo procesoru, ktere zmenit nelze) se tim obnovi i pristup ke starym zaznamum.
+
+

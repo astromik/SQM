@@ -2,37 +2,37 @@ Editace prednastavenych pozorovacich stanovist
 =============================================================
 
 Kdyz neni zapnuta GPS, je mozne si zvolit jedno z peti prednastavenych pozorovacich stanovist.
-Textovy popisek zvoleneho stanoviste se pak pridava k zaznamum misto GPS souradnic.
+Souradnice ze zvoleneho stanoviste se pak vkladaji k mericim zaznamum.
 
 Prikazem "#E" se vypisou vsechna pozorovaci stanoviste vcetne dat grafickych symbolu pro displej.
 Soucasne s tim se postupne zobrazuje popis i na displeji.
-V prvnim sloupci je poradove cislo stanoviste, pak nasleduje textovy popis a na zaver je 5 bajtu grafickych symbolu pro sedmisegmentovky. 
+V prvnim sloupci je poradove cislo stanoviste, pak nasleduji souradnice a na zaver je 5 bajtu grafickych symbolu pro sedmisegmentovky. 
 
-1 - Poz.Stan.1 -  109 ,  120 ,  119 ,  212 ,    6 ,  
-2 - Poz.Stan.2 -  109 ,  120 ,  119 ,  212 ,   91 ,  
-3 - Poz.Stan.3 -  109 ,  120 ,  119 ,  212 ,   79 ,  
-4 - Poz.Stan.4 -  109 ,  120 ,  119 ,  212 ,  102 ,  
-5 - Poz.Stan.5 -  109 ,  120 ,  119 ,  212 ,  109 ,  
+1 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,    6 ,  
+2 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,   91 ,  
+3 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,   79 ,  
+4 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  102 ,  
+5 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  109 ,  
 
 
-Prikazem "#ETn xxxxxxxxxx" je mozne menit textovy popisek u nektereho ze stanovist.
-  ('n' je poradove cislo 1 az 5, 'x' jsou znaky textoveho popisku)
-Text muze byt az 10 znaku dlouhy.
-Delsi texty se oriznou, kratsi se doplni mezerami.
-Mezi poradovym cislem a textem musi byt jeden znak mezera.
-
+Prikazem "#ET n lat lon alt" je mozne souradnice u nektereho ze stanovist zmenit
+  'n' je poradove cislo 1 az 5,
+  'lat' je zemepisna sirka ve stupnich (severni kladna / jizni zaporna)
+  'lon' je zemepisna delka ve stupnich (vychodni kladna / zapadni zaporna)
+  'alt' je nadmorska vyska v celych metrech
+ jako desetinny oddelovac je pouzita tecka
 Priklad:
-    #ET3 Na poli
+    #ET 3 49.123 14.45678 567 
 
-zmeni predchozi tabulku takto:
-1 - Poz.Stan.1 -  109 ,  120 ,  119 ,  212 ,    6 ,  
-2 - Poz.Stan.2 -  109 ,  120 ,  119 ,  212 ,   91 ,  
-3 - Na poli    -  109 ,  120 ,  119 ,  212 ,   79 ,  
-4 - Poz.Stan.4 -  109 ,  120 ,  119 ,  212 ,  102 ,  
-5 - Poz.Stan.5 -  109 ,  120 ,  119 ,  212 ,  109 , 
+  zmeni predchozi tabulku takto:
+1 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,    6 ,  
+2 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,   91 ,  
+3 ... N49.123000 / E014.456780 / +0567 ...  109 ,  120 ,  119 ,  212 ,   79 ,  
+4 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  102 ,  
+5 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  109 ,  
 
 
-Prikazem "#EGn g,g,g,g,g"  se meni graficka znacka na displeji (pro prehledne listovani).
+Prikazem "#EG n g,g,g,g,g"  se meni graficka znacka na displeji (pro prehledne listovani).
 Parametr 'n' je opet poradove cislo stanoviste a 'g' jsou cisla, ktera v binarnim tvaru urcuji rozsvicene segmenty na displeji. 
 
 Pro urceni techto cisel je vhodne pouzit excelovsky dokument "fontgen.xls" z prilohy.
@@ -42,14 +42,13 @@ Pro napis "PoLE " by byla ziskana cisla nasledujici: 'P'=115, 'o'=92, 'L'=56, 'E
 
 
 Prikaz pro vlozeni grafickeho napisu 'PoLE ' na displeji pro treti stanoviste by tedy vypadal takto: 
-    #EG3 115,92,56,121,0
+    #EG 3 115,92,56,121,0
 
 
 Po kazde editaci se automaticky provadi vypis tabulky:
-
-1 - Poz.Stan.1 -  109 ,  120 ,  119 ,  212 ,    6 ,  
-2 - Poz.Stan.2 -  109 ,  120 ,  119 ,  212 ,   91 ,  
-3 - Na poli    -  115 ,   92 ,   56 ,  121 ,    0 ,  
-4 - Poz.Stan.4 -  109 ,  120 ,  119 ,  212 ,  102 ,  
-5 - Poz.Stan.5 -  109 ,  120 ,  119 ,  212 ,  109 ,
+1 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,    6 ,  
+2 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,   91 ,  
+3 ... N49.123000 / E014.456780 / +0567 ...  115 ,   92 ,   56 ,  121 ,    0 ,
+4 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  102 ,  
+5 ... N50.000000 / E015.000000 / +0500 ...  109 ,  120 ,  119 ,  212 ,  109 ,  
 

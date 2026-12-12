@@ -13,7 +13,7 @@ Priklad vypisu (znaky v zavorkach jsou hexadecimalni cisla):
 Vyznam datovych polozek je podobny jako pri komunikaci pres MODBUS:
 {44}{41}{54}{41}{3A}   ... text "DATA:"
 {02}{38}               ... index zaznamu (568)
-{83}{1C}               ... typ zaznamu (svetlo, stopky, casove razitko, kalibrace) a specialni znacky k zaznamu (leto/zima, zpusob spusteni, cidlo, stabilta, slave adresa) 					
+{83}{1C}               ... typ zaznamu (svetlo, stopky, casove razitko, kalibrace) a specialni znacky k zaznamu (leto/zima, zpusob spusteni, cidlo, stabilta, slave adresa)
 {66}{76}{91}{1F}       ... pocet sekund zaznamu od 1.1.1970 (1719046431)
 {07}{E8}               ... rok (2024)
 {00}{06}               ... mesic (6)
