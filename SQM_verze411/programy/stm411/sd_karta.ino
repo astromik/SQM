@@ -316,6 +316,8 @@ void SD_sysMEM_WRITE(void)
                     soubor.print(adr_mem);
                     soubor.print(';');
                     uint8_t data_mem = EEPROM_read(adr_mem);
+
+                    if ((adr_mem >= eeaddr_key_pass) and (adr_mem <= eeaddr_key_pass+7)) data_mem = 0;     // tajny registracni klic se pri exportu podvrhne nulami
     
                     if (data_mem < 10 ) soubor.print('0');
                     if (data_mem < 100) soubor.print('0');
@@ -363,7 +365,7 @@ void SD_sysMEM_READ(void)
             open_OK = soubor.open(cesta, O_READ);                           // soubor pro cteni
             if (open_OK)
               {
-                uint8_t BOM = 0;                                               // testovani delky pripadne znacky kodovani
+                uint8_t BOM = 0;                                            // testovani delky pripadne znacky kodovani
                 soubor.fgets(buff, 9);                                      // nejdriv se zjisti jestli soubor obsahuje BOMznacku
                 while (buff[BOM] != ':' and BOM < 9)                        // nalezeni znaku ':' na prvni radce
                   {
@@ -396,6 +398,7 @@ void SD_sysMEM_READ(void)
                     if ((adr_mem >= eeaddr_RTC_set)     and (adr_mem <= (eeaddr_RTC_set + 3)))        vynechat = true;          // cas posledni kalibrace
                     if ((adr_mem >= eeaddr_RTC_korekce) and (adr_mem <= (eeaddr_RTC_korekce + 3)))    vynechat = true;          // autokorekce
                     if (adr_mem == eeaddr_10kB_znacka)                                                vynechat = true;          // zachytny bod pro hledani prazdneho mista
+                    if ((adr_mem >= eeaddr_key_pass)    and (adr_mem <= eeaddr_key_pass+7))           vynechat = true;          // tajny registracni kod se neprepisuje
     
                     if (vynechat == false)                                  // vsechno ostatni se prepisuje hodnotami ze souboru
                       {
@@ -832,7 +835,7 @@ void file_to_serkom(char typ, uint16_t param2, uint16_t param3)
 
             for (uint8_t fn_znak = 0; fn_znak < 17 ; fn_znak ++) { cesta[fn_znak] = f_name_H[fn_znak]; }
             cesta[17] = '\0';
-            delka_radky = 217 + 33;              // po doplneni o <extensions> a <debug>
+            delka_radky = 249;                   // po doplneni o <extensions> a <debug>
           }
 
         if (typ == 'I')                          // soubor "CALB/seznam.txt"
@@ -902,23 +905,6 @@ void file_to_serkom(char typ, uint16_t param2, uint16_t param3)
                   } 
 
 
-                if (typ == 'H')                                                     // u trasovaciho souboru a u napovedy se misto poctu radek vypisuje pocet zaznamenanych bodu
-                  {
-                    param2 = pocet_radek;                                           // u trasovaciho souboru, se vypisuje vzdycky vsechno proto se parametr 2 nastavi na celkove zjisteny pocet radek
-                    Serial.print("     (");
-                    Serial.print(lng383);                                           // "Celkovy pocet GPS bodu v souboru: "
-                    if (trackuj == true and  param3 == (EEPROM_read_int(eeaddr_GPS_track_id) & 0x3FFF))  // kdyz se vypisuje prave bezici soubor ...
-                      {
-                        pocet_radek = pocet_radek - 5;                              //  ... z celkoveho poctu se odecita 6 radek ze zacatku souboru
-                      }
-                    else                                   
-                      {
-                        pocet_radek = pocet_radek - 11;                            // ve vsech ostatnich pripadech se odecita 9 radek (5 na zacatku souboru, 6 na konci)                                
-                      }
-                    
-                    Serial.print(pocet_radek);
-                    Serial.println(')');
-                  } 
 
                 if (typ == '?' )                                                    // u napovedy se vypisuje vzdycky vsechno
                   {
@@ -932,7 +918,7 @@ void file_to_serkom(char typ, uint16_t param2, uint16_t param3)
                   }
 
             
-                if (typ >= 'A' and typ <= 'G' )                                     // u ostatnich souboru se vypisuje pocet vsech radek v souboru
+                if (typ >= 'A' and typ <= 'H' )                                     // u ostatnich souboru se vypisuje pocet vsech radek v souboru
                   {
                     Serial.print(lng342);                                           //"     (pocet radek: "
                     Serial.print(pocet_radek);
@@ -1470,7 +1456,7 @@ void ukonci_GPX_soubor(void)
 //  ---  prvni otevreni souboru je jen pro zjisteni poctu radek a minimalnich a maximalnich hodnot v souradnicich ---
             sd.begin(SD_CONFIG);                                                //inicializace SD karty pro pripad, ze by byla predtim vytazena
 
-            delka_radky = 217 + 33;                                             // delka radky (vcetne CR+LF)
+            delka_radky = 249;                                                  // delka radky (vcetne CR+LF)
             open_OK = soubor.open(GPS_track_cesta, O_READ);                     // otevreni souboru vcetne slozky
                            
             if (open_OK)
@@ -1675,7 +1661,7 @@ void ukonci_GPX_soubor(void)
                 if (prum_lon <  100)  soubor.print('0');
                 if (prum_lon <   10)  soubor.print('0');
                 soubor.print(prum_lon,6); 
-                soubor.println("\" />                                                                                                                                                       "); 
+                soubor.println("\" />                                                                                                                                                           "); 
 
 
                 soubor.println("</gpx>                                                                                                                                                                                                                                                 "); 
@@ -1700,7 +1686,7 @@ void ukonci_GPX_soubor(void)
                 if (pocet_OK_bodu <   100) soubor.print(' ');
                 if (pocet_OK_bodu <    10) soubor.print(' ');
                 
-                soubor.println("              -->                                                                                                                                                                                          ");
+                soubor.println("              -->                                                                                                                                                                                              ");
 
                 // mistni datum a cas ukonceni zaznamu
                 // <!-- Local DateTime: 2026-09-10 22:24:08              -->    
@@ -1740,6 +1726,72 @@ void ukonci_GPX_soubor(void)
     uint16_t track_cislo = EEPROM_read_int(eeaddr_GPS_track_id) & 0x7FFF;   // smaze nejvyssi bit (trasovani zastaveno)
     EEPROM_write_int(eeaddr_GPS_track_id , track_cislo);                        // a ulozi nezmenene cislo ulozi zpatky do EEPROM
     trackuj = false;
+  }
+//----------------------------------------------
+
+
+
+//----------------------------------------------
+// do posledniho vytvoreneho trasovaciho GPX souboru prida jednu radku se zakomentovanou poznamkou a casem stisku tlacitka
+void znacka_do_tracku_GPS(uint8_t tlacitko)
+  {    
+    if (pouzivat_SD_kartu == true)                                                        // kdyz je nastaveno pouzivani SD karty, tak se muze ukladat   
+      {
+        if (digitalRead(pin_karta_IN) == LOW)                                             // LOW = karta zasunuta, muze se provest pokus o zapis
+          {
+            bitClear(err_bit,2);                                                          // SD karta je zasunuta, maze se pripadny bit v promenne 'err_bit'       
+            sd_out_err = true;                                                            // pri vytazeni karty a pokusu o pristi zapis se 1x zahlasi "no-Sd"
+            
+            sd.begin(SD_CONFIG);                                                          //inicializace SD karty pro pripad, ze by byla predtim vytazena
+            open_OK = soubor.open(GPS_track_cesta,  O_WRITE | O_APPEND | O_CREAT);        // dalsi souradnice se pridavaji na konec souboru
+            if (open_OK)
+              {
+                zobraz_RTC(false);                                                        // aktualizace lokalnich casovych promennych (LOC_xxx)
+                bitClear(err_bit,1);                                                      // SD karta je v poradku, maze se pripadny bit v promenne 'err_bit'       
+
+                // zapsat do GPX poznamku.  Priklad: 
+                // <!-- BTN: UP     2026-09-10 22:24:08                 -->    
+                soubor.print("<!-- BTN: ");
+                if (tlacitko == 1) soubor.print("UP");
+                if (tlacitko == 2) soubor.print("DN");
+                if (tlacitko == 3) soubor.print("OK");
+                if (tlacitko == 4) soubor.print("TS");
+
+                soubor.print("     ");
+                soubor.print(LOC_rok);
+                soubor.print('-');
+                if(LOC_mes < 10)     soubor.print('0');
+                soubor.print(LOC_mes);
+                soubor.print('-');
+                if(LOC_den < 10)     soubor.print('0');
+                soubor.print(LOC_den);
+                soubor.print(' ');
+                if(LOC_hod < 10)     soubor.print('0');
+                soubor.print(LOC_hod);
+                soubor.print(':');
+                if(LOC_min < 10)     soubor.print('0');
+                soubor.print(LOC_min);
+                soubor.print(':');
+                if(LOC_sek < 10)     soubor.print('0');
+                soubor.print(LOC_sek);              
+                soubor.println("                  -->                                                                                                                                                                                              ");
+
+                soubor.close();
+                if (bitRead(signal_LED,5) == true)                                        // kdyz je blikani pri trasovani povolene 
+                  {
+                    blik_G_fast();                                                        //    1x se kratce blikne zelene
+                  }
+              }
+            else
+              {
+                chyba(2);
+              }                                                                           // SD-Err
+          }
+        else
+          {
+            chyba(3);                                                                     // No-SD
+          }
+      }                                                                                   // kdyz neni SD karta povolena, nic se neloguje
   }
 //----------------------------------------------
 

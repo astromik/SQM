@@ -6,11 +6,14 @@
 void casove_razitko(void)
   {
     uint32_t cas_stisku_TS = millis();
-    uint32_t tt = rtc_korekce();                                                    // zjisteni aktualniho casu v RTC
+    uint32_t tt = rtc_korekce();                                                    // zjisteni aktualniho casu v RTC a prevod do LOC s pripadnou korekci
+
+    if (leto == false) tt = tt - (60*60*zimni_posun);                               // v zime se od zkorigovaneho mistniho (LOC) casu odecte hodina a ziska se tim UTC
+    else               tt = tt - (60*60*letni_posun);                               // v lete se od zkorigovaneho mistniho (LOC) casu odectou 2 hodiny a ziska se tim opet UTC
 
     pole_EEPROM[0] =  0b10100000 + selc;                                            // znacka, ze je blok adres v EEPROM obsazeny (bit7='1') jestli je SEC(bit0='0'), nebo SELC(bit0='1')
                                                                                     // bit5 signalizuje, ze zaznam se tyka stopek
-    pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFFUL;                                // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti a pripadnym prevodem na letni cas)
+    pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFFUL;                                // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti v UTC)
     pole_EEPROM[2] =  ((uint32_t)tt >> 16) & 0xFFUL;
     pole_EEPROM[3] =  ((uint32_t)tt >>  8) & 0xFFUL;
     pole_EEPROM[4] =  ((uint32_t)tt      ) & 0xFFUL;   
@@ -54,6 +57,11 @@ void casove_razitko(void)
     hranice_ukladani = 0;
     zaznam_EEPROM();
 
+    if (trackuj == true)                                                            // kdyz je zapnute GPS trasovani a dojde ke stisku mericiho tlacitka
+        {
+          znacka_do_tracku_GPS(4);                                                  // index tlacitka TS se pak zaznamena textove do GPX souboru
+        }
+
     tone_X(pin_bzuk,800, 30 , 4);
 
     while (digitalRead(pin_TS) == LOW)
@@ -79,7 +87,7 @@ void test_nulovani_citace(void)
     // nejdriv zjistit, jestli je dneska pred polednem, nebo po poledni. Podle toho se zjisti znacka.
     //  Kdyz je dnesek jeste pred polednem, spocte se znacka predchoziho dne
     
-    uint32_t tt = rtc_korekce();                                                    // aktualni cas v RTC v sekundach od 1.1.1970
+    uint32_t tt = rtc_korekce();                                                    // aktualni cas v RTC v sekundach od 1.1.1970 prevedeny do LOC s pripadnou korekci
 
     sek1970_datcas(tt,false);
 

@@ -173,6 +173,10 @@ void mereni(uint8_t param)
           {
             znacka = param;                                                                           // znacka se nasledne uklada do zaznamu na SD kartu a EEPROM    
             prubeh_mereni = 5 + prumery;                                                              // tohle cislo se vraci do linky RS485 (5 pokusu o ustaleni + pocet vzorku, ze kterych se dela prumer)
+            if (trackuj == true)                                                                      // kdyz je zapnute GPS trasovani a dojde ke stisku mericiho tlacitka
+                {
+                  znacka_do_tracku_GPS(param);                                                        // index tlacitka se pak zaznamena textove do GPX souboru
+                }            
             znacka_stability = test_stability(true,9);                                                // pred hlavnim merenim se provadi test stability mereni (2 az 5 pokusu) - neblika zadna tecka [9] (blika odpocet), pipa
             if (znacka_stability == true)   bitSet (znacka,3);                                        // kdyz je hodnota stabilni, provede se zaznam do poznamkoveho bajtu
     

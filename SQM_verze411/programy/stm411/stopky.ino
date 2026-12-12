@@ -14,7 +14,7 @@
 //  v prvnim bajtu zaznamu EEPROM[0] se nastavi bit6 do '1' - to je informace, ze zaznam neobsahuje svetlo, ale stopky.
 //  Zbytek EEPROM[0] je ulozeny stejne jako obvykle.   
 //  Pri startu se na SD kartu a do EEPROM ulozi znacka datumu a casu (bez svetla, teploty, GPS a dalsich parametru)
-//         Do EEPROM[1] az EEPROM[4] se zapise cas beznym zpusobem, EEPROM[5] a [6] se naplni hodnotou 65535, a EEPROM[7] se nastavi 0.
+//         Do EEPROM[1] az EEPROM[4] se zapise cas v UTC beznym zpusobem, EEPROM[5] a [6] se naplni hodnotou 65535, a EEPROM[7] se nastavi 0.
 //         Pokud je povoleno ukladat i dalsi veliciny (teplota, infra, GPS ....), zapisi se na prislusne pozice chyby cidel
 //  Mezicas se take zapisuje na SD kartu a do EEPROM. EEPROM[0], bezny zapis s oznacenim pouzite bunky.
 //         Na pozice EEPROM[1] az EEPROM[4] se ulozi cas v milisekundach od startu.   EEPROM[5] a [6] se naplni hodnotou 65535, a EEPROM[7] se nastavi na 1. 
@@ -42,7 +42,7 @@
 // 00011 ; 000910 ; 1666905109 ; 27.10.2022 ; 21:11:49 ; Ct ; SELC ; ----- ; ------ ; -- ; -- ; CONT  ;  TIMER   ; ----- ; ----- ; --- ; ----- ; ----- ; ------ ; ----- ; ------ ; ------ ; ---------- ; ----------- ; ----- ; ------ 
 // 00012 ; 000941 ; 0000039462 ;  00:00:39  ;  +0,462  ; -- ; ---- ; ----- ; ------ ; -- ; 05 ; STOP  ;  TIMER   ; ----- ; ----- ; --- ; ----- ; ----- ; ------ ; ----- ; ------ ; ------ ; ---------- ; ----------- ; ----- ; ------ 
 // 
-//  'sek_1970'     pocet milisekund od zacatku mereni                         (nebo pocet sekund od roku 1970 pri startu mereni)
+//  'sek_1970'     pocet milisekund od zacatku mereni                         (nebo pocet sekund od roku 1970 pri startu mereni v UTC)
 //  'datum'        pocet hodin minut a sekund od zacatku mereni               (nebo datum spusteni mereni)
 //  'cas'          pocet milisekund, ktere se pridavaji k predchozi polozce   (nebo cas spusteni mereni)
 //  'cid'          poradove cislo jednoho mereni casu (kazdy mezicas nebo stop ma vlastni poradove cislo. START provadi nulovani pocitadla) (max. = 99)
@@ -201,9 +201,13 @@ void priprava_EEPROM_stopky(uint8_t fce, uint32_t cas_data)
                                                                                           
     if (fce == 1 or fce == 4)                                                             // START    / CONT
       {
-        uint32_t tt = rtc_korekce();                                                 // zjisteni aktualniho casu v RTC
+        uint32_t tt = rtc_korekce();                                                      // zjisteni aktualniho casu v RTC a prevod do LOC (vcetne pripadnych korekci)
 
-        pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFFUL;                             // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti a pripadnym prevodem na letni cas)
+        if (leto == false) tt = tt - (60*60*zimni_posun);                                 // v zime se od zkorigovaneho mistniho (LOC) casu odecte hodina a ziska se tim UTC
+        else               tt = tt - (60*60*letni_posun);                                 // v lete se od zkorigovaneho mistniho (LOC) casu odectou 2 hodiny a ziska se tim opet UTC
+
+
+        pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFFUL;                                  // 4 bajty pro pocet sekund od 1.1.1970 (zpatky v UTC)
         pole_EEPROM[2] =  ((uint32_t)tt >> 16) & 0xFFUL;
         pole_EEPROM[3] =  ((uint32_t)tt >>  8) & 0xFFUL;
         pole_EEPROM[4] =  ((uint32_t)tt      ) & 0xFFUL;   

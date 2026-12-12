@@ -239,7 +239,7 @@ void podmenu(uint8_t polozka)
         STM_DS(false);                                                       // serizeni casu v DS3231 podle casu v STM        
       }
 
-    if (polozka == 2 and astro_simulace == true)                            // nastaveni casove zony bez zapisu do RTC (pouziva se jen pro astro simulaci)
+    if (polozka == 2 and astro_simulace == true)                             // nastaveni casove zony bez zapisu do RTC (pouziva se jen pro astro simulaci)
       {
         zadano = plusminus('S', SIM_leto,0,1);
         if ((zadano & 255) == 0) SIM_leto = false;
@@ -1151,13 +1151,10 @@ void podmenu(uint8_t polozka)
       {
         if (polozka == 24)                                                       // azimut
           {
-            int16_t akt_azimut;
-            int16_t posledni_azimut;
-            
             uint8_t kompas_fce = 0;
             velikost_pole_prumeru = 5;
-            bool zacni_prumerobvat = true;                                       // prvnich 5 vzorku se neprumeruje (pole klouzaku pro hodnoty azimutu jeste neni naplnene)
-            uint8_t ukazatel_azimpole = 0;                                       // kvuli prumerovani azimutu se pouziva klouzave pole 5 poslednich hodnot
+            zacni_prumerovat = false;                                            // prvnich 5 vzorku se neprumeruje (pole klouzaku pro hodnoty azimutu jeste neni naplnene)
+            ukazatel_azimpole = 0;                                               // kvuli prumerovani azimutu se pouziva klouzave pole 5 poslednich hodnot
             while (digitalRead(pin_tl_ok) == HIGH)                               // Dokud neni stisknuto tlacitko OK
               {
                 interrupty();                                                    // odskoceni na test, jestli neni nejaky pozadavek o komunikaci, nebo jestli neni cas spustit automaticke mereni
@@ -1188,15 +1185,15 @@ void podmenu(uint8_t polozka)
                   {
                     uhel();                                                      // uhel nakloneni se pouziva pro urceni, ktere osy magnetometru zvyhodnit ve vypoctech
                     akt_azimut = zjisti_azimut();
-                    posledni_azimut = akt_azimut;                                // pro pripad nestabilniho mereni (azimuty se v poli lisi o vic nez 10 stupnu) ae ignalizuje problem a posledni hodnota
+                    posledni_azimut = akt_azimut;                                // pro pripad nestabilniho mereni (azimuty se v poli lisi o vic nez 10 stupnu) se signalizuje problem a posledni hodnota
                     pole_azimutu[ukazatel_azimpole] = akt_azimut;
                     ukazatel_azimpole ++;
                     if (ukazatel_azimpole > velikost_pole_prumeru - 1)
                       {
                         ukazatel_azimpole = 0;
-                        zacni_prumerobvat = true;                                // probehlo alespon 1 kompletni zaplneni pole, zacina se prumerobvat
+                        zacni_prumerovat = true;                                 // probehlo alespon 1 kompletni zaplneni pole, zacina se prumerobvat
                       }
-                    if (zacni_prumerobvat == true)
+                    if (zacni_prumerovat == true)
                       {
                         akt_azimut = prumeruj_azimuty();
                         if (akt_azimut >= 500)                                   // v pripade problemu s prumerovanim ...
@@ -1206,7 +1203,7 @@ void podmenu(uint8_t polozka)
                           }
                         else
                           {
-                            problem_azimutu = false;                             //  \zadna problem s prumerovanim azimutu
+                            problem_azimutu = false;                             //  zadny problem s prumerovanim azimutu
                           }
                       }
     

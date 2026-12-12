@@ -10,14 +10,12 @@
 //----------------------------------------------
 
 //  retezec, ktery se pouziva k formatovanemu vystupu na SD kartu, nebo do serioveho terminalu
-//  index pole 100x                                                                                                            111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222223
-//  index pole 10x                   111111111122222222223333333333444444444455555555556666666666777777777788888888889999999999000000000011111111112222222222333333333344444444445555555555666666666677777777778888888888999999999900000000001111111111222222222233333333334444444444555555555566666666667777777777888888888899999999990
-//  index pole 1x          0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
-//                         -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------   
-char hlavicka[]         = "  pol. ; EEPROM ;  sek_1970  ;    datum   ;    cas   ; dvt; zona ;  jas  ;   jas  ;adr.;cid.; pozn. ; stab_jas ; infra ;  full ; [ms]; citl. ;teplota; tep.'C ;vlhkost; vlh. % ;  tlak  ;   GEO_lat  ;   GEO_long  ;  ALT  ; naklon ; azm ; S_el ; M_el ; M_sv ; rez.1 ; rez.2 ; rez.3 ; rez.4 \0";
-// priklad s rezervami    " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Ut ;  SEC ; 08881 ; 08,881 ; 01 ; 01 ; komun ;  STABIL  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +165.8 ; 123 ;  -45 ;  -27 ;  58  ; 65535 ; 65535 ; 65535 ; 65535 \0";    
-
-
+//  index pole 100x                                                                                                            11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222333333333333333333333333333333333333
+//  index pole 10x                   11111111112222222222333333333344444444445555555555666666666677777777778888888888999999999900000000001111111111222222222233333333334444444444555555555566666666667777777777888888888899999999990000000000111111111122222222223333333333444444444455555555556666666666777777777788888888889999999999000000000011111111112222222222333333
+//  index pole 1x          012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345
+//                         --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------   
+char hlavicka[]         = "  pol. ; EEPROM ;  sek_1970  ;    datum   ;    cas   ; dvt; zona ;  jas  ;   jas  ;adr.;cid.; pozn. ; stab_jas ; infra ;  full ; [ms]; citl. ;teplota; tep.'C ;vlhkost; vlh. % ;  tlak  ;   GEO_lat  ;   GEO_long  ;  ALT  ; naklon ; azm ; S_el ; M_el ; M_sv ; unikatni identifikace SQM  ;   system    ; extra1 ; extra2 ; extra3 ; extra4  \0    ";
+// priklad s rezervami    " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Ut ;  SEC ; 08881 ; 08,881 ; 01 ; 01 ; komun ;  STABIL  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +165.8 ; 123 ;  -45 ;  -27 ;  58  ; 0x002900313034510932373331 ; 000-000-000 ; +65535 ; +65535 ; -32000 ; -32000  \0    ";    
 
 
 // vystupni retezec pro simulaci slunecni soustavy
@@ -259,9 +257,9 @@ char ssm_hlavicka[]     = "    datum   ;  zapad Sl. ; azimut ; AS konec ; DS zac
 #define lng208    "@G           ... vypis dat z GPS modulu"
 #define lng209    "@S n         ... rychlost seriove komunikace (0=9600; 1=19200; 2=38400; 3=115200)"
 #define lng210    "kalibracni bod smazan"
-#define lng212    "#E              ... vypis pozorovacich stanovist"
-#define lng213    "#ETn text       ... editace textu u pozorovacich stanovist"
-#define lng214    "#EGn g,g,g,g,g  ... editace grafiky u pozorovacich stanovist"
+#define lng212    "#E                ... vypis pozorovacich stanovist"
+#define lng213    "#ET n lat lon alt ... editace souradnic u pozorovacich stanovist"
+#define lng214    "#EG n g,g,g,g,g   ... editace grafiky u pozorovacich stanovist"
 #define lng215    "Zapis do 'RTC_set.csv' POVOLEN"
 #define lng216    "Zapis do 'RTC_set.csv' ZAKAZAN"
 #define lng217    "@> t,n,par   ... vypis souboru z SD karty do seriove linky"
@@ -412,7 +410,10 @@ char ssm_hlavicka[]     = "    datum   ;  zapad Sl. ; azimut ; AS konec ; DS zac
 #define lng386    "@Gf n        ... vypnout (0) nebo zapnout (1) filtrovani souradnic"
 #define lng387    "Filtrovani souradnic pro GPX soubor zapnute"
 #define lng388    "Filtrovani souradnic pro GPX soubor vypnute"
-// pokracovat:  #define lng389
+#define lng389    "Tajny registracni klic: "
+#define lng390    "@+           ... registrace do weboveho pristupu"
+#define lng391    "\n... generuji novy registracni klic"
+// pokracovat:  #define lng392
 
 
 // textove popisky do testovacich funkci
@@ -710,7 +711,8 @@ char hlavicka_E10[] =       "  adr. ;        sek 1970       ;  teplota  ;  vlhko
 #define USB_fce_3_66                      'Z' // ...       @PZ zapnout pipnuti pri zapnuti
 #define USB_fce_3_64 'N'                      // ... @N nn = nastaveni elevace Slunce pro definovatelny soumrak
 #define USB_fce_3_69 'A'                      // ... @A l,i,f,o = zapinani a vypinani rezimu automatickeho odesialni dat do seriove linky
-// pokracovat indexem 3_71 #define USB_fce_3_71
+#define USB_fce_3_71 '+'                      // ... @+ = pro registraci do weboveho pristupu
+// pokracovat indexem 3_72 #define USB_fce_3_72
 
 
 #define USB_fce_4_01 'I'                      // ... %I     ... detailni informace
@@ -996,7 +998,6 @@ uint8_t znak_rano   =  80 + 128;  // "r."  Znacka pro ranni viditelnost Venuse
 
 
 // defaultni popisy pozorovacich stanovist
-String poz_st_txt[] = {"--", "Poz.Stan.1" , "Poz.Stan.2" , "Poz.Stan.3" , "Poz.Stan.4" , "Poz.Stan.5"}; // textovy popis prednastavenych pozorovacich stanovist (10 znaku)
 uint8_t poz_st_gr[6][5] =                                                                                  // graficke definice 5-znakovych textu na displej
     {
       {  64,  64,  64,  64,  64} , // "-----"      [0]
@@ -1057,8 +1058,8 @@ String popisy3231[] = {               // popisy registru v RTC obvodu DS3231
 #ifdef EN_language
 //   EN:
 //----------------------------------------------
-char hlavicka[]         = "  ind. ; EEPROM ;  sec_1970  ;    date    ;   time   ; wd ; zone ; bright; bright ;addr;sen.; descr.;  Un/Stab ; infra ;  full ; [ms];  gain ;temper ; temp 'C; humid ;humid % ; press. ;   GEO_lat  ;   GEO_long  ;  ALT  ;  elev. ; azm ; S_el ; M_el ; M_sv ; res.1 ; res.2 ; res.3 ; res.4 \0";
-// example                " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Tu ;  CET ; 08881 ; 08,881 ; 01 ; 01 ; bt_DN ;  UNSTAB  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +065.8 ; 123 ;  -45 ;  -27 ;  58  ; 65535 ; 65535 ; 65535 ; 65535 \0"
+char hlavicka[]         = "  ind. ; EEPROM ;  sec_1970  ;    date    ;   time   ; wd ; zone ; bright; bright ;addr;sen.; descr.;  Un/Stab ; infra ;  full ; [ms];  gain ;temper ; temp 'C; humid ;humid % ; press. ;   GEO_lat  ;   GEO_long  ;  ALT  ;  elev. ; azm ; S_el ; M_el ; M_sv ;  SQM serial number - UID   ;   system    ; extra1 ; extra2 ; extra3 ; extra4  \0    ";
+// example                " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Tu ;  CET ; 08881 ; 08,881 ; 01 ; 01 ; bt_DN ;  UNSTAB  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +065.8 ; 123 ;  -45 ;  -27 ;  58  ; 0x002900313034510932373331 ; 000-000-000 ; +65535 ; +65535 ; +65535 ; +65535  \0    "
 
 // output string for simulation of solar system (keep exact width of columns)
 char sss_hlavicka[]     = "    date    ;  planet ; index ; elongation ; E/W ;  RA_planet ;  DEC_planet ;   RA_Sun   ;   DEC_Sun  ;   dist_P-E    ;    dist_S-P   ;    dist_E-S   ; phase angle ; illumination ;      planet mag      ;    ring mag   ;   ring + planet mag    ;\0";             
@@ -1289,9 +1290,9 @@ char ssm_hlavicka[]     = "    date    ;   Sunset   ;  azim. ;  AD end  ;  DD be
 #define lng208    "@G           ... details of GPS module"
 #define lng209    "@S n         ... serial baudrate (0=9600; 1=19200; 2=38400; 3=115200)"
 #define lng210    "calibration point deleted"
-#define lng212    "#E              ... print of observer sites"
-#define lng213    "#ETn text       ... edit text of obs. sites"
-#define lng214    "#EGn g,g,g,g,g  ... edit graph. of obs. sites"
+#define lng212    "#E                ... print of observer sites"
+#define lng213    "#ET n lat lon alt ... edit coordinates of obs. sites"
+#define lng214    "#EG n g,g,g,g,g   ... edit graph. of obs. sites"
 #define lng215    "Write to 'RTC_set.csv' - ENABLE"
 #define lng216    "Write to 'RTC_set.csv' - DISABLE"
 #define lng217    "@> F,n,par   ... dump files from SD card to serial line"
@@ -1443,7 +1444,10 @@ char ssm_hlavicka[]     = "    date    ;   Sunset   ;  azim. ;  AD end  ;  DD be
 #define lng386    "@Gf n        ... OFF (0) or ON (1) filtering coordinates"
 #define lng387    "Filtering coordinates for GPX file is ON"
 #define lng388    "Filtering coordinates for GPX file is OFF"
-// continue:  #define lng389
+#define lng389    "Secret KEY for registration: "
+#define lng390    "@+           ... Registration for web access"
+#define lng391    "\n... generating a new registration key"
+// continue:  #define lng392
 
 
 
@@ -1656,7 +1660,7 @@ char hlavicka_E10[] =       " addr. ;        sec 1970       ; temperat. ;  humid
 #define USB_fce_2_17             'J'                 // ...       calibration point for light  (#KJ)
 #define USB_fce_2_18             'T'                 // ...       calibration point for temperature (#KT)
 #define USB_fce_2_19 'E'                             // ... #E edit of observer sites
-#define USB_fce_2_20                 'T'             // ...      #ET ... texts
+#define USB_fce_2_20                 'T'             // ...      #ET ... coordinates
 #define USB_fce_2_21                 'G'             // ...      #EG ... grapgics symbols for 7-segments display
 #define USB_fce_2_22 'L'                             // ... #L level angle
 #define USB_fce_2_24                    'i'          // ...      level info (#Li)
@@ -1738,7 +1742,8 @@ char hlavicka_E10[] =       " addr. ;        sec 1970       ; temperat. ;  humid
 #define USB_fce_3_66                      'P' // ...       @PP beeper ON  - power ON
 #define USB_fce_3_64 'N'                      // ... @N nn = set elevation of Sun for user defined dusk/dawn"
 #define USB_fce_3_69 'A'                      // ... @A l,i,f,o = automatic sendings records to any serial line (USB or RS485)
-// continue by index 3_71 #define USB_fce_3_71
+#define USB_fce_3_71 '+'                      // ... @+ = for web access registration
+// continue by index 3_72 #define USB_fce_3_72
 
 
 #define USB_fce_4_01 'I'                      // ... %I     ... detail information
@@ -2020,7 +2025,6 @@ uint8_t znak_vecer   = 121 + 128;  // "E."  Venus is visible at Evening
 uint8_t znak_rano    =  55 + 128;  // "M."  Venus is visible at Morning
 
 // defaults descriprion of observer sites
-String poz_st_txt[] = {"--", "Obs.Site 1" , "Obs.Site 2" , "Obs.Site 3" , "Obs.Site 4" , "Obs.Site 5"};      // text description of observer sites (10 characters)
 uint8_t poz_st_gr[6][5] =                                                                                       // graphical description  of observer sites for display
     {
       {  64,  64,  64,  64,  64} , // "-----"     [0]

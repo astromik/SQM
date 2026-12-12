@@ -205,7 +205,7 @@ void zpracuj_pozadavek(void)
                   {
                     if (adr_posl_zaznamu > 0)
                       {
-                        priprav_1_zaznam(adr_posl_zaznamu);                            // v promenne 'adr_posl_zaznamu' je ulozena adresa zacatku posledniho zaznamu
+                        priprav_1_zaznam(adr_posl_zaznamu , true);                     // v promenne 'adr_posl_zaznamu' je ulozena adresa zacatku posledniho zaznamu
                         switch(prijimaci_pole[3])
                           {
                             case 1:                                                    // vsechna posledni zmerena data se vypisou jako ASCII citelne hodnoty
@@ -1386,6 +1386,7 @@ void test_485_mod(void)
                 if (MODdata[51] < eeaddr_MIN_EEPROM)                       // Maximalni povolena adresa je 699
                   {
                     MODdata[52] = EEPROM_read(MODdata[51]);                // cteni jednoho bajtu z EEPROM
+                    if (MODdata[51] >= eeaddr_key_pass and MODdata[51] <= eeaddr_key_pass + 7) MODdata[52] = 0;     // podvrzeni hodnoty 0 pri pokusu o cteni tajneho klice
                     MODdata[59] = 0;                                       // smaze posledni prikaz (12)
                   }
                 else
@@ -1400,7 +1401,10 @@ void test_485_mod(void)
               {
                 if (MODdata[51] < eeaddr_MIN_EEPROM and MODdata[52] < 256) // Maximalni povolena adresa je 699, maximalni povolena data jsou 255
                   {
-                    EEPROM_update(MODdata[51],(uint8_t)MODdata[52]);       // zapis jednoho bajtu do EEPROM
+                    if (MODdata[51] < eeaddr_key_pass or MODdata[51] > eeaddr_key_pass + 7)     // zapis do EEPROM je mozny jen mimo tajny registracni kod
+                      {
+                        EEPROM_update(MODdata[51],(uint8_t)MODdata[52]);   // zapis jednoho bajtu do EEPROM
+                      }
                     MODdata[59] = 0;                                       // smaze posledni prikaz (13)
                   }
                 else
@@ -1835,9 +1839,9 @@ void AUTOdata_RS485(void)
               {
                 #ifdef ukladat_astro
                   {
-                    Serial2.write(AUTOkom_export_pole[21]);    // elevace Slunce
-                    Serial2.write(AUTOkom_export_pole[22]);    // elevace Mesice
-                    Serial2.write(AUTOkom_export_pole[23]);    // osvetleni Mesice
+                    Serial2.write(AUTOkom_export_pole[21]);  // elevace Slunce
+                    Serial2.write(AUTOkom_export_pole[22]);  // elevace Mesice
+                    Serial2.write(AUTOkom_export_pole[23]);  // osvetleni Mesice
                   }
                 #endif
               }
@@ -1846,7 +1850,7 @@ void AUTOdata_RS485(void)
     else                                                     // odesilat jako citelny text
       {
 
-        priprav_1_zaznam(AUTOadresa);                        // do globalni promenne 'vystupni retezec' citelny text s jednotlivymi polozkami
+        priprav_1_zaznam(AUTOadresa , true);                 // do globalni promenne 'vystupni retezec' citelny text s jednotlivymi polozkami
         if ((AUTOkom_obsah & 0b00001111) == 15)              // odeslat uplne cely zaznam
           {
             Serial2.println(vystupni_retezec);
@@ -1854,12 +1858,12 @@ void AUTOdata_RS485(void)
         else                                                 // odesila se jen omezena cast zaznamu
           {
 
-            for (uint16_t i = 30; i < 54 ; i++)          // " 29.12.2020 ; 08:59:23 ;"    - datum a cas se tiskne vzdycky
+            for (uint16_t i = 30; i < 54 ; i++)              // " 29.12.2020 ; 08:59:23 ;"    - datum a cas se tiskne vzdycky
               {
                 Serial2.print(vystupni_retezec[i]);
               }
 
-            for (uint16_t i = 74; i < 83; i++)           // " 08,881 ;"   - jas se tiskne vzdycky
+            for (uint16_t i = 74; i < 83; i++)               // " 08,881 ;"   - jas se tiskne vzdycky
               {
                 Serial2.print(vystupni_retezec[i]);
               }
@@ -1868,12 +1872,12 @@ void AUTOdata_RS485(void)
     
             if ((AUTOkom_obsah & 0b00000001) == 1)           // pridat jeste info o pocasi
               {
-                for (uint16_t i = 150; i < 159; i++)     // " +21,96 ;"   - teplota
+                for (uint16_t i = 150; i < 159; i++)         // " +21,96 ;"   - teplota
                   {
                     Serial2.print(vystupni_retezec[i]);
                   }
 
-                for (uint16_t i = 167; i < 186; i++)     // " 051,51 ; 093410 ;"   - vlhkost ; tlak
+                for (uint16_t i = 167; i < 186; i++)         // " 051,51 ; 093410 ;"   - vlhkost ; tlak
                   {
                     Serial2.print(vystupni_retezec[i]);
                   }
@@ -1881,7 +1885,7 @@ void AUTOdata_RS485(void)
     
             if ((AUTOkom_obsah & 0b00000010) == 2)           // pridat jeste detailni info o svetle
               {
-                for (uint16_t i = 101; i < 142; i++)     // "  STABIL  ; 17989 ; 48311 ; 600 ;  428x ;"   -stabilita ; infra ; full; ATIME; AGAIN
+                for (uint16_t i = 101; i < 142; i++)         // "  STABIL  ; 17989 ; 48311 ; 600 ;  428x ;"   -stabilita ; infra ; full; ATIME; AGAIN
                   {
                     Serial2.print(vystupni_retezec[i]);
                   }
@@ -1890,7 +1894,7 @@ void AUTOdata_RS485(void)
     
             if ((AUTOkom_obsah & 0b00000100) == 4)           // pridat jeste info o naklonu a azimutu
               {
-                for (uint16_t i = 220; i < 235; i++)     // " +165.8 ; 123 ;"   - naklon ; azimut
+                for (uint16_t i = 220; i < 235; i++)         // " +165.8 ; 123 ;"   - naklon ; azimut
                   {
                     Serial2.print(vystupni_retezec[i]);
                   }
@@ -1899,7 +1903,7 @@ void AUTOdata_RS485(void)
     
             if ((AUTOkom_obsah & 0b00001000) == 8)           // pridat jeste info o Slunci a Mesici
               {
-                for (uint16_t i = 235; i < 256; i++)     // "  -45 ;  -27 ;  58  ;"   - elevace Slunce ; elevace Mesice; osvetleni Mesice
+                for (uint16_t i = 235; i < 256; i++)         // "  -45 ;  -27 ;  58  ;"   - elevace Slunce ; elevace Mesice; osvetleni Mesice
                   {
                     Serial2.print(vystupni_retezec[i]);
                   }

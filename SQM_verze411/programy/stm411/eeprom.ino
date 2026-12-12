@@ -35,11 +35,11 @@ void zaznam_EEPROM(void)
           {
             EEPROM_update(eeaddr_10kB_znacka, (adr_dalsiho_zaznamu-eeaddr_MIN_EEPROM) / delka_zaznamu / 100UL );
           }
-        priprav_1_zaznam(adr_posl_zaznamu);                                                           // pripraveni jednoho formatovaneho retezce se vsemi namerenymi udaji
+        priprav_1_zaznam(adr_posl_zaznamu,true);                                                      // pripraveni jednoho formatovaneho retezce se vsemi namerenymi udaji
       }
     else                                                                                              // jas je moc velky, takze se do EEPROM neuklada, ale textovy vystup se musi pripravit pro SD kartu
       {
-        priprav_1_zaznam(0);                                                                          // pripraveni jednoho formatovaneho retezce (spec. verze bez adresy EEPROM)
+        priprav_1_zaznam(0,true);                                                                     // pripraveni jednoho formatovaneho retezce (spec. verze bez adresy EEPROM)
       }
     SD_save();                                                                                        // pokus o ulozeni zaznamu na SD kartu (na SD kartu se zapisuji vsechny hodnoty nezavisle na urovni svetla)
    

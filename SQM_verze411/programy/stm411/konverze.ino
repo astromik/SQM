@@ -7,6 +7,11 @@
 // z hodnot v EEPROM na zadane adrese pripravi CSV retezec zaznamu (globalni promennou 'vystupni_retezec')
 void priprav_1_zaznam(uint32_t adresa)
   {
+    priprav_1_zaznam(adresa, false);        // kdyz neni zadany parametr pro urceni, jestli se maji zobrazit kody ve sloupci "system", tak se nezobrazi
+  }
+
+void priprav_1_zaznam(uint32_t adresa, bool sloupec_system)
+  {
     if (adresa > 0)
       {
         formatuj_ulong(1 + ((adresa-eeaddr_MIN_EEPROM) / delka_zaznamu)  ,  5,   5);       // index polozky v EEPROM
@@ -17,12 +22,19 @@ void priprav_1_zaznam(uint32_t adresa)
         formatuj_string("-----"     , 1,  5);                                              // misto indexu a adresy se zapisi pomlcky
         formatuj_string("------"    , 9,  6);
       }
+
+    uint8_t pomprom_nulty_bajt;
+    if (adresa > 0) pomprom_nulty_bajt = EEPROM_read(adresa);
+    else            pomprom_nulty_bajt = pole_EEPROM[0];
     
-    uint32_t cas_EEPROM;
+    uint32_t cas_EEPROM;                                                                   // cas v EEPROM je zaznamenany v UTC
     if (adresa > 0)   cas_EEPROM = EEPROM_read_long(adresa+1);
     else              cas_EEPROM = (pole_EEPROM[1] << 24) + (pole_EEPROM[2] << 16) + (pole_EEPROM[3] << 8) + pole_EEPROM[4];
 
     formatuj_ulong(cas_EEPROM                                 ,  27, 10);                  // pocet sekund od 1.1.1970
+
+    if ((pomprom_nulty_bajt & 0b00000001) > 0)  cas_EEPROM = cas_EEPROM + (60*60*letni_posun);  // V lete se k UTC casove znacce pricte letni posun a tim se ziska cas v SELC
+    else                                        cas_EEPROM = cas_EEPROM + (60*60*zimni_posun);  // V zime se k UTC casove znacce pricte zimni posun a tim se ziska cas v SEC
     
     breakTimeFCE(cas_EEPROM, mtt_EEPROM);                                                  // z poctu sekund od 1.1.1970 se ziska citelny datum a cas
 
@@ -50,11 +62,8 @@ void priprav_1_zaznam(uint32_t adresa)
     
     formatuj_string(dny[LOC_dvt],  55,  2);                                                // dva znaky pro den v tydnu
 
-    uint8_t pomprom_nulty_bajt;
-    if (adresa > 0) pomprom_nulty_bajt = EEPROM_read(adresa);
-    else            pomprom_nulty_bajt = pole_EEPROM[0];
 
-    if ((pomprom_nulty_bajt & 0b10000000) > 0)                                            // zaznam nebyl preformatovany
+    if ((pomprom_nulty_bajt & 0b10000000) > 0)                                             // zaznam nebyl preformatovany
       {
         if ((pomprom_nulty_bajt & 0b00000001) > 0)  formatuj_string(char_leto   ,  60,  4);// oznaceni casove zony (letni cas)     "SELC"
         else                                        formatuj_string(char_zima   ,  60,  4);// oznaceni casove zony ("zimni" cas)   " SEC"
@@ -186,8 +195,8 @@ void priprav_1_zaznam(uint32_t adresa)
       {
         formatuj_string("---"           , 129,  3);                                        // kdyz se control registr neuklada do EEPROM, zobrazi se misto casu snimani
         formatuj_string("-----"         , 135,  5);                                        //   a citlivosti jen pomlcky
-//        formatuj_string("-----"         , 113,  5);                                        // FULL se take prepise pomlckami (???)  PROC? 
-//        formatuj_string("-----"         , 121,  5);                                        // a IR take                      (???)  PROC? 
+//        formatuj_string("-----"         , 113,  5);                                      // FULL se take prepise pomlckami (???)  PROC? 
+//        formatuj_string("-----"         , 121,  5);                                      // a IR take                      (???)  PROC? 
         
       }
     indexpole = indexpole + 1;
@@ -265,21 +274,27 @@ void priprav_1_zaznam(uint32_t adresa)
 
 #ifdef ukladat_GPS    
     //---  LAT ---
-    uint32_t pom_prom_gps;                                                            // GEO LAT   priklad: 49123456 = "+49,123456"
+    uint32_t pom_prom_gps;                                                                 // GEO LAT   priklad: 49123456 = "+49,123456"
     if (adresa > 0) pom_prom_gps = EEPROM_read_long(indexpole);
     else            pom_prom_gps = (pole_EEPROM[indexpole] << 24) + (pole_EEPROM[indexpole + 1] << 16) + (pole_EEPROM[indexpole + 2] << 8) + pole_EEPROM[indexpole + 3];
+
+    uint8_t pred_stan = ((pom_prom_gps & 0xE0000000) >> 29);                               // v nejvyssich 3 bitech je pripadne ulozeno prednastavene pozorovaci stanoviste 0b001 az 0b101        
+    char system_stan = '0';                                                                // jeden znak ze sloupce system, ktery signajizuje zvolene stanoviste
+    if ( pred_stan > 0  and pred_stan < 6)                                                 // pokud bylo zvolene nejake stanoviste, tak se GEO LAT prepise hodnotou tohoto stanoviste z EEPROM
+      {
+        system_stan = '0' + pred_stan;                                                   // do sloupce 'system' se vypisuje pripadne prednastavene stanoviste
+        pom_prom_gps = EEPROM_read_long(eeaddr_stanoviste + ((pred_stan-1) * 15)); 
+      }
+    
       
     if (pom_prom_gps > 180000000UL)                                                        // mimo rozsah  (+/- 90') s presnosti na 6 desetinnych mist se vejde do uint32_t (4 bajty)
       {    
-        uint8_t pred_stan = ((pom_prom_gps & 0xE0000000) >> 29);                              // v nejvyssich 3 bitech je pripadne ulozeno prednastavene pozorovaci stanoviste 0b001 az 0b101        
+        uint8_t pred_stan = ((pom_prom_gps & 0xE0000000) >> 29);                           // v nejvyssich 3 bitech je pripadne ulozeno prednastavene pozorovaci stanoviste 0b001 az 0b101        
         if ( pred_stan > 0  and pred_stan < 6)
           {
-            for (uint8_t popisek = 186 ; popisek < 196 ; popisek ++)                          // misto GPS LAT se zkopiruje 10 znaku popisku z EEPROM
-              {
-                vystupni_retezec[popisek] = EEPROM_read(eeaddr_stanoviste + ((pred_stan-1) * 15) + popisek - 186 ); 
-              }
+            system_stan = '0' + pred_stan;                                                       // do sloupce system se vypisuje pripadne prednastavene stanoviste
           }
-        else                                                                                // prednastavene pozorovaci stanoviste je zrusene a souradnice jsou mimo rozsah 
+        else                                                                               // prednastavene pozorovaci stanoviste je zrusene a souradnice jsou mimo rozsah 
           {
             formatuj_string("----------"         , 186, 10);        
           }
@@ -311,6 +326,11 @@ void priprav_1_zaznam(uint32_t adresa)
     //---  LON ---                                                                         // GEO LON   priklad: 114123456 = "+114,123456"
     if (adresa > 0) pom_prom_gps = EEPROM_read_long(indexpole);
     else            pom_prom_gps = (pole_EEPROM[indexpole] << 24) + (pole_EEPROM[indexpole + 1] << 16) + (pole_EEPROM[indexpole + 2] << 8) + pole_EEPROM[indexpole + 3];
+
+    if ( pred_stan > 0  and pred_stan < 6)                                                 // pokud bylo zvolene nejake stanoviste, tak se GEO LON prepise hodnotou tohoto stanoviste z EEPROM
+      {
+        pom_prom_gps = EEPROM_read_long(eeaddr_stanoviste + ((pred_stan-1) * 15) + 4);
+      }
     
     if (pom_prom_gps > 360000000UL)                                                        // mimo rozsah  (+/- 180') s presnosti na 6 desetinnych mist se vejde do uint32_t (4 bajty)
       {    
@@ -342,7 +362,13 @@ void priprav_1_zaznam(uint32_t adresa)
                                                                                            //                     490 = "-0010" m.n.m.
     if (adresa > 0) pom_prom_gps = EEPROM_read_int(indexpole);
     else            pom_prom_gps = (pole_EEPROM[indexpole] << 8) + pole_EEPROM[indexpole+1];
-                                                                                               
+
+    if ( pred_stan > 0  and pred_stan < 6)                                                 // pokud bylo zvolene nejake stanoviste, tak se GEO ALT prepise hodnotou tohoto stanoviste z EEPROM
+      {
+        pom_prom_gps = EEPROM_read_int(eeaddr_stanoviste + ((pred_stan-1) * 15) + 8);
+      }
+
+
     if (pom_prom_gps > 10000)                                                              // mimo rozsah  ( maximalni vyska muze byt 9500m)
       {    
         formatuj_string("-----"        , 213, 5);
@@ -454,51 +480,51 @@ void priprav_1_zaznam(uint32_t adresa)
 #endif
 
 #ifdef ukladat_rezerva_1       
-    uint16_t pom_rezerva_1;                                                            // hodnota z rezervniho cidla 1 (v pripade zapornych hodnot predelat)
+    uint16_t pom_rezerva_1;                                                                // hodnota z rezervniho cidla 1 (v pripade zapornych hodnot predelat)
     pom_rezerva_1 = (EEPROM_read(indexpole) * 256) + EEPROM_read(indexpole+1);
-    formatuj_string("     "     , 257,  5);                                                // smazani pripadnych predchozich pomlcek (pokud po casove znacce nasleduje normalni mereni)
-    formatuj_ulong(pom_rezerva_1 , 261,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
+    formatuj_string("      "     , 300,  6);                                               // smazani pripadnych predchozich pomlcek
+    formatuj_ulong(pom_rezerva_1 , 301,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
     indexpole = indexpole + 2;
 #else
-    formatuj_string("-----"     , 257,  5);                                                // kdyz se rezerva 1 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
+    formatuj_string("------"     , 300,  6);                                               // kdyz se rezerva 1 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
 #endif
 
 #ifdef ukladat_rezerva_2       
-    uint16_t pom_rezerva_2;                                                            // hodnota z rezervniho cidla 2 (v pripade zapornych hodnot predelat)
+    uint16_t pom_rezerva_2;                                                                // hodnota z rezervniho cidla 2 (v pripade zapornych hodnot predelat)
     pom_rezerva_2 = (EEPROM_read(indexpole) * 256) + EEPROM_read(indexpole+1);
-    formatuj_string("     "     , 265,  5);                                                // smazani pripadnych predchozich pomlcek (pokud po casove znacce nasleduje normalni mereni)
-    formatuj_ulong(pom_rezerva_2 , 269,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
+    formatuj_string("      "     , 309,  6);                                               // smazani pripadnych predchozich pomlcek
+    formatuj_ulong(pom_rezerva_2 , 310,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
     indexpole = indexpole + 2;
 #else
-    formatuj_string("-----"     , 265,  5);                                                // kdyz se rezerva 2 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
+    formatuj_string("------"     , 309,  6);                                               // kdyz se rezerva 2 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
 #endif
 
 #ifdef ukladat_rezerva_3       
-    uint16_t pom_rezerva_3;                                                            // hodnota z rezervniho cidla 3 (v pripade zapornych hodnot predelat)
+    uint16_t pom_rezerva_3;                                                                // hodnota z rezervniho cidla 3 (v pripade zapornych hodnot predelat)
     pom_rezerva_3 = (EEPROM_read(indexpole) * 256) + EEPROM_read(indexpole+1);
-    formatuj_string("     "     , 273,  5);                                                // smazani pripadnych predchozich pomlcek (pokud po casove znacce nasleduje normalni mereni)
-    formatuj_ulong(pom_rezerva_3 , 277,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
+    formatuj_string("      "     , 318,  6);                                               // smazani pripadnych predchozich pomlcek
+    formatuj_ulong(pom_rezerva_3 , 319,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
     indexpole = indexpole + 2;
 #else
-    formatuj_string("-----"     , 273,  5);                                                // kdyz se rezerva 3 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
+    formatuj_string("------"     , 318,  6);                                               // kdyz se rezerva 3 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
 #endif
 
 #ifdef ukladat_rezerva_4       
-    uint16_t pom_rezerva_4;                                                            // hodnota z rezervniho cidla 1 (v pripade zapornych hodnot predelat)
+    uint16_t pom_rezerva_4;                                                                // hodnota z rezervniho cidla 1 (v pripade zapornych hodnot predelat)
     pom_rezerva_4 = (EEPROM_read(indexpole) * 256) + EEPROM_read(indexpole+1);
-    formatuj_string("     "     , 281,  5);                                                // smazani pripadnych predchozich pomlcek (pokud po casove znacce nasleduje normalni mereni)
-    formatuj_ulong(pom_rezerva_4 , 285,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
+    formatuj_string("      "     , 327,  6);                                               // smazani pripadnych predchozich pomlcek
+    formatuj_ulong(pom_rezerva_4 , 328,  5);                                               // 16-bitova (0 az 65535)kladna hodnota bez zobrazeneho znamenka, doplnena uvodnimi nulami
     indexpole = indexpole + 2;
 #else
-    formatuj_string("-----"     , 281,  5);                                                // kdyz se rezerva 4 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
+    formatuj_string("------"     , 327,  6);                                               // kdyz se rezerva 4 neuklada do EEPROM, zobrazi se misto ni jen pomlcky
 #endif
-
 
     // ---------------------
     if ((EEPROM_read(adresa) & 0b01100000) == 64)                                          // specialni pripad zaznamu pro funkci stopky (0bx10xxxxx)
-      {
-        
-        for (uint8_t ic = 66; ic < 254 ; ic++)    vystupni_retezec[ic] = '-';
+      {        
+        for (uint16_t ic = 66 ; ic < 254 ; ic++)               vystupni_retezec[ic] = '-'; // vypomlckuji se vsechny hodnoty az do UID
+        for (uint16_t ic = 300; ic < velikost_hlavicky ; ic++) vystupni_retezec[ic] = '-'; //  (vcetne vsech rezervnich hodnot na konci zaznamu)
+
 
         
         formatuj_string(" TIMER  " , 102, 8);
@@ -520,9 +546,9 @@ void priprav_1_zaznam(uint32_t adresa)
             for (uint8_t ic = 53; ic < 67 ; ic++)  vystupni_retezec[ic] = '-';
 
             // cele sekundy se prevadi na format "HH:NN:SS"
-            uint32_t stopky_cas = cas_EEPROM / 1000;                                  // celkovy cas v sekundach
+            uint32_t stopky_cas = cas_EEPROM / 1000;                                       // celkovy cas v sekundach
  
-            uint8_t pomprom_stopky = stopky_cas % 60;                                         // jen samotne sekundy
+            uint8_t pomprom_stopky = stopky_cas % 60;                                      // jen samotne sekundy
             formatuj_ulong(pomprom_stopky              , 39,  2);
 
             stopky_cas = (stopky_cas - pomprom_stopky) / 60;                               // od celkoveho casu se odectou zobrazene sekundy a vysledek se prevede na minuty
@@ -555,13 +581,48 @@ void priprav_1_zaznam(uint32_t adresa)
     // ---------------------
     if ((EEPROM_read(adresa) & 0b01100000) == 32)                                          // specialni pripad zaznamu pro funkci casoveho razitka (0bx01xxxxx)
       {
-        for (uint16_t ic = 75 ; ic < 219 ; ic++)    vystupni_retezec[ic] = '-';        // vypomlckuji se vsechny hodnoty krome azimutu, naklonu a astro informaci
-        for (uint16_t ic = 256; ic < 286 ; ic++)    vystupni_retezec[ic] = '-';        //  (vcetne vsech rezervnich hodnot na konci zaznamu)
+        for (uint16_t ic = 75 ; ic < 219 ; ic++)               vystupni_retezec[ic] = '-'; // vypomlckuji se vsechny hodnoty krome azimutu, naklonu a astro informaci
+        for (uint16_t ic = 300; ic < velikost_hlavicky ; ic++) vystupni_retezec[ic] = '-'; //  (vcetne vsech rezervnich hodnot na konci zaznamu) - zustava UID a sloupec system
        
         formatuj_string(" STAMP  " , 102, 8);
         formatuj_string(" TIME" , 94, 5);   
       }
     // ---------------------
+
+
+    //  Od verze 2026-09-26 je v planu ukladani dat vice SQM do jedne spolecne databaze, proto se ke kazdemu zaznamu prida jeste unikatni ID procesoru
+    //     tyto hodnoty se neukladaji do EEPROM ke kazdemu zaznamu, ale prebiraji se ze systemovych dat
+    formatuj_string("0x" , 257, 2);                                                        // do vystupu se doplni sloupec s UID procesoru - doplnuje se do vsech typu zaznamu
+    formatuj_string(ID_char , 259, 24);
+
+    if (sloupec_system == true)                                                            // kody jsou sloupce "system" povolene - jedna se o aktualni (prave zmerene hodnoty)
+      {
+        vystupni_retezec[286] = kod_verze[0];                                              // do sloupce system se ulozi trojznakovy kod pro verzi programu (prvni znak je zakodovany rok)
+        vystupni_retezec[287] = kod_verze[1];                                              // druhy znak je zakodovany mesic
+        vystupni_retezec[288] = kod_verze[2];                                              // treti znak je zakodovany den
+    
+        vystupni_retezec[289] = '-';                                                       // oddelovaci pomlcka
+    
+        vystupni_retezec[290] = kod_kalibrace[0];                                          // do sloupce system se ulozi trojznakovy kod pro datum posledni kalibrace (prvni znak je zakodovany rok)
+        vystupni_retezec[291] = kod_kalibrace[1];                                          // druhy znak je zakodovany mesic
+        vystupni_retezec[292] = kod_kalibrace[2];                                          // treti znak je zakodovany den
+
+        vystupni_retezec[293] = '-';                                                       // oddelovaci pomlcka
+    
+        vystupni_retezec[294] = kod_system[0];                                             // do sloupce system se ulozi kod pro informace zvolenem stanovisti
+        vystupni_retezec[295] = kod_system[1];                                             // rezerva
+        vystupni_retezec[296] = kod_system[2];                                             // rezerva
+
+      }
+    else                                                                                   // kody do sloupce "system" se nevypisuji - jedna se o stara data v EEPROM, u kterych neni mozne zjistit datum kalibrace a verzi softwaru
+      {
+        formatuj_string("___-___-n__" , 286, 11);
+        vystupni_retezec[294] = system_stan;                                               // Cislo stanoviste je dostupne i v kazdem zaznamu v EEEPROM a proto se muze zpetne rekonstruovat
+      }
+
+    
+
+
 
 
     // ---------------------
@@ -570,6 +631,7 @@ void priprav_1_zaznam(uint32_t adresa)
     //    Serial.println("DEBUG");
     //  }
     // ---------------------
+
 
     oddeleni_polozek();                                                                    // nastaveni oodelovacu polozek
 
@@ -600,7 +662,7 @@ void oddeleni_polozek(void)
     vystupni_retezec[0] = uvozovky;                                                        // uvodni uvozovky (nebo mezera)
     deleni(6);                                                                             // oddeleni jednotlivych polozek zacina vzdycky zakoncenim predchozi polozky uvozovkami
     deleni(15);                                                                            //    pak nasleduje oddelovac a na zaver jsou uvodni uvozovky dalsi polozky
-    deleni(28);
+    deleni(28);                                                                            //  (mezi sek_1970 a citelnym datumem)
     deleni(41);
     deleni(52);
     deleni(57);
@@ -610,7 +672,7 @@ void oddeleni_polozek(void)
     deleni(86);
     deleni(91);
     deleni(99);
-    deleni(110);
+    deleni(110);                                                                           //  (mezi stab_jas a infra) 
     
     deleni(118);
     deleni(126);
@@ -623,19 +685,25 @@ void oddeleni_polozek(void)
     deleni(183);
     deleni(196);
     deleni(210);
-    deleni(218);
+    deleni(218);                                                                           //  (mezi GEO_alt a naklon) 
 
     deleni(227);
     deleni(233);
     deleni(240);
     deleni(247);
-    
-    deleni(254);
-    deleni(262);
-    deleni(270);
-    deleni(278);
+    deleni(254);                                                                           //  (mezi osvetlenim Mesice a unikatni identifikaci)
 
-    vystupni_retezec[286] = uvozovky;                                                      // zaverecne uvozovky (nebo mezera)
+    deleni(283);                                                                           //  (mezi unikatni identifikaci a systemovym sloupcem)
+    deleni(297);                                                                           //  (mezi unikatni systemovym sloupcem a prvni rezervou)
+
+    deleni(306);                                                                           //  (mezi 1. a 2. rezervou)
+    deleni(315);                                                                           //  (mezi 2. a 3. rezervou)
+    deleni(324);                                                                           //  (mezi 3. a 4. rezervou)
+
+    vystupni_retezec[333] = uvozovky;                                                      // zaverecne uvozovky (nebo mezera) za 4. rezervou (neda se delat pomoci "deleni()", protoze by to zapisovalo za konec dat)
+    vystupni_retezec[334] = oddelovac;                                                     // oddelovac za 4. rezervou
+    hlavicka[334] = oddelovac;                                                             // oddelovac za 4. rezervou v hlavicce
+
   }
 //----------------------------------------------
 

@@ -5,7 +5,7 @@
 // Detaily (schema, plosnak, navod, fotky):
 //           http://sqm.astromik.org
 //
-#define verzeSW "2026-09-12 (STM32F4x1CEU)"
+#define verzeSW "2026-12-12 (STM32F4x1CEU)"
 //        V desce SQM-GPS je nutna verze programu alespon "2026-09-12..INT" (filtrovani GPS souradnic v trackovacim souboru)
 //============================================================================
 // Odladeno pro Board Manager:
@@ -94,7 +94,7 @@ bool osazeno_gps     = true;      // je osazena vnitrni deska SQM-GPS-6
                                                          // pri hodnote 2 se zobrazi rezervy 1 a 2 a ostatni se skryji
                                                          // pri hodnote 3 se zobrazi rezervy 1, 2 a 3 a rezerva 4 se skryje
                                                          // pri hodnote 4 se zobrazi vsechno (nic se neskryva)
-uint16_t velikost_hlavicky;                              // podle skrytych rezerv rozsiri/smrskne velikost hlavicky a textovyxh zaznamu
+uint16_t velikost_hlavicky;                              // podle skrytych rezerv rozsiri/smrskne velikost hlavicky a textovych zaznamu
 
 #define pocet_polozek_v_menu    29                       // pocet polozek v menu -1  (index nejvyssi polozky) polozky se pocitaji od indexu 0
 #define pocet_periferii          4                       // pocet periferii -1 , ktere se daji vypnout v terenu pres specialni hmat OK+TS+PWRon (5 polozek se zadava jako pocet 4)
@@ -136,7 +136,7 @@ uint32_t max_zaznam_EEPROM;                              // adresa, na ktere je 
 
 // #doc#10
 // definice adres v systemove casti EEPROM
-char EEPROM_verze[] = "ver:009\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  DAT  V  EEPROM  ZMENIT  VERZI ! nutno dodrzet pocet znaku vcetne CRLF
+char EEPROM_verze[] = "ver:010\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  DAT  V  EEPROM  ZMENIT  VERZI ! nutno dodrzet pocet znaku vcetne CRLF
 #define eeaddr_RTC_set                0UL    // (4 bajty)   adresa v EEPROM pro cas posledniho serizeni RTC v sekundach od 1.1.1970
 #define eeaddr_RTC_korekce            4UL    // (4 bajty)   adresa v EEPROM s informaci, za jak dlouho se ma pridavat autokalibracni sekunda  
 #define eeaddr_leto_zima              8UL    // (1 bit)     adresa v EEPROM se znackou aktualni casove zony (0=zima; 1=leto)
@@ -178,7 +178,7 @@ char EEPROM_verze[] = "ver:009\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  D
 #define eeaddr_luxmetr              583UL    // (6 bajtu)   adresa v EEPROM s kalibracnimi konstantami pro luxmetr
 #define eeaddr_AFD_styl             589UL    // (1 bajt)    adresa v EEPROM s nastavenim chovani AFD
 #define eeaddr_autokalibrator       590UL    // (1 bajt)    adresa v EEPROM s moznosti zapinani a vypinani autokalibracnich funkci
-#define eeaddr_rezerva_2            591UL    // (8 bajtu)   rezerva v EEPROM
+#define eeaddr_key_pass             591UL    // (8 bajtu)   adresa s neverejnym klicem pro pripadne obnoveni pristupu k webove databazi
 #define eeaddr_test_write           599UL    // (1 bajt)    testovaci zapis na kontrolu, ze EEPROM funguje
 #define eeaddr_kompas               600UL    // (12 bajtu)  adresa v EEPROM s kalibracnimi konstantami pro kompas
 #define eeaddr_naklon_horiz         612UL    // (6 bajtu)   adresa v EEPROM s kalibracnimi konstantami pro naklonomer (horizontalni poloha)
@@ -190,7 +190,8 @@ char EEPROM_verze[] = "ver:009\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  D
 #define eeaddr_DSO_ohniska          645UL    // (6 bajtu)   adresa v EEPROM pro tabulku prednastavenych ohniskovych delek dalekohledu (3x 2 bajty v [mm])
 #define eeaddr_DSO_okulary          651UL    // (5 bajtu)   adresa v EEPROM pro tabulku prednastavenych ohniskovych delek okularu     (5x 1 bajt  v [mm])
 #define eeaddr_DSO_normal_MSA       656UL    // (1 bajt)    normalovy jas oblohy pro urcovani viditelnosti otevrenych hvezdokup v desetinach mag/arcsec2
-#define eeaddr_rezerva_3            657UL    // (33 bajtu)  rezerva v EEPROM
+#define eeaddr_datum_kalibrace      657UL    // (3 bajty)   datum posledni kalibrace exportuje se do CSV souboru jako 3 znaky ve sloupci 'system'
+#define eeaddr_rezerva_3            660UL    // (30 bajtu)  rezerva v EEPROM
 #define eeaddr_MIN_EEPROM           700UL    // Na jake adrese v EEPROM zacina oblast pro namerena data
 #define eeaddr_MAX_EEPROM       0x1FFFFUL    // maximalni mozna adresovatelna bunka v EEPROM  (pro 128k x 8b EEPROM )
 
@@ -205,6 +206,25 @@ HardwareSerial Serial1(PA10, PA9);
 #define ID1 (*(uint32_t *)0x1FFF7A10)                    // unikatni identifikace procesoru
 #define ID2 (*(uint32_t *)0x1FFF7A14)
 #define ID3 (*(uint32_t *)0x1FFF7A18)
+
+// priklad:             ID1      ID2      ID3
+//                  0x00290031 30345109 32373331
+//                  0x0029.... ........ ........   // X souradnice na waferu (BCD format = 29)
+//                  0x....0031 ........ ........   // y souradnice na waferu (BCD format = 31)
+//                  0x........ 303451.. 32373331   // LOT number (ASCII = "04Q 2731" )
+//                  0x........ ......09 ........   // cislo waferu (HEX = 9)
+
+// pro webovou registraci zarizeni s jinymi procesory pouzivam vlastni radu generovanych SQM_id,
+// ktera je vuci originalni rade STM nekolizni ale zachovava moznost testovani casti ciselnych formatu (BCD, ASCII)
+// priklad:             ID1      ID2      ID3
+//                  0x99991234 643236ED 31313136
+//                  0x9999.... ........ ........   // oznaceni vlastni rady (BCD format = 9999)  (X souradnice na waferu nemuze byt realne nikdy tak velka)
+//                  0x....1234 ........ ........   // ciselna rada 0001 az 9999 (BCD format = 1234) , po dosazeni maxima zacina opet od 1 (0 neni povolena)
+//                  0x........ 643236.. 30393136   // datum generovani kodu ve formatu 'd' & YYMMDD: (ASCII = "d26 0916" = 16.zari 2026)
+//                  0x........ ......ED ........   // jednobajtove CRC vsech predeslych bajtu
+//  Pro zachovani unikatnosti se predpoklada, ze za den nebude vygenerovano vice nez 9999 kodu
+
+
 char ID_char[] = "xxxxxxxxxxxxxxxxxxxxxxxx\0";
 
 #define VELIKOST_FLASH (*(uint16_t *)0x1FFF7A22)        // velikost PROGMEM v procesoru 
@@ -445,11 +465,9 @@ uint16_t peribity_maska = 0b1111111111111111;           // bitova maska, pri kte
                                                         //'1' = ignorovat pripadne neshody, '0' = hlasit periferie, ktere nejsou v EEPROM v '1'
                                                         //          bit4=r30s; bit3=DS3231; bit2=SD karta; bit1=LSM303; bit0=BME
                                                          
-uint32_t GPS_temp_time;                                 // pri automatickem mereni se zapnutou a zafixovanou GPS se nenastavuje RTC, ale do zaznamu se pouziva prijaty cas z GPS
+uint32_t GPS_temp_time;                                 // pri automatickem mereni se zapnutou a zafixovanou GPS se nenastavuje RTC, ale do zaznamu se pouziva prijaty cas z GPS prevedeny na LOC
 bool GPS_RTC_flag;                                      // globalni promenna, ktera signaluzuje, ze se misto casu z RTC ma pouzit cas z GPS ('GPS_temp_time')
 bool vnitrniGPS = true;                                 // typ pouzite GPS desky je od verze 2026-08-05 uz jen interni (externi byl zrusen a dale uz se nebude aktualizovat)
-
-uint8_t test_prg_flag = 1;                              // jen pro testovaci ucely - SMAZAT !!--
 
 uint8_t posledni_i2C_prikaz;                            // aby se zbytecne neustale neobnovoval stav LED v GPS modulu
 
@@ -541,12 +559,13 @@ uint16_t kal_teplota[10][2];                            // pole kalibracnich hod
 uint16_t kal_serial[20][2] ;                            // pres seriovou linku se nejdriv ulozi prijata data do tohoto pole. Po jejich prekontrolovani se pak prepisou do jednoho z poli kal_teplota[], nebo kal_svetlo[]
 
 
-//  index pole 100x                                                                                                            111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222223
-//  index pole 10x                   111111111122222222223333333333444444444455555555556666666666777777777788888888889999999999000000000011111111112222222222333333333344444444445555555555666666666677777777778888888888999999999900000000001111111111222222222233333333334444444444555555555566666666667777777777888888888899999999990
-//  index pole 1x          0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890
+//  index pole 100x                                                                                                            111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111122222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222223333333333333333333333333333333333333333
+//  index pole 10x                   111111111122222222223333333333444444444455555555556666666666777777777788888888889999999999000000000011111111112222222222333333333344444444445555555555666666666677777777778888888888999999999900000000001111111111222222222233333333334444444444555555555566666666667777777777888888888899999999990000000000111111111122222222223333333334
+//  index pole 1x          0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789
 //                         -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------   
-char vystupni_retezec[] = "                                                                                                                                                                                                                                                                                               \0";
-// priklad s rezervami    " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Ut ;  SEC ; 08881 ; 08,881 ; 01 ; 01 ; komun ;  STABIL  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +165.8 ; 123 ;  -45 ;  -27 ;  58  ; 65535 ; 65535 ; 65535 ; 65535 \0";    
+char vystupni_retezec[] = "                                                                                                                                                                                                                                                                                                                                              \0";     
+// priklad s rezervami    " 00018 ; 000823 ; 1609232363 ; 29.12.2020 ; 08:59:23 ; Ut ;  SEC ; 08881 ; 08,881 ; 01 ; 01 ; komun ;  STABIL  ; 17989 ; 48311 ; 600 ;  428x ; 07196 ; +21,96 ; 05151 ; 051,51 ; 093410 ; +49,457154 ; +120,457156 ; -1234 ; +165.8 ; 123 ;  -45 ;  -27 ;  58  ; 0x002900313034510932373331 ; 000-000-000 ;  65535 ;  65535 ;  65535 ;  65535 \0";    
+
 
 char DATCAS_retezec[] = "2022/01/24;18:45:00";          // pomocny globalni retezec pro predavani datumu a casu
 
@@ -562,6 +581,10 @@ uint32_t auto_exit_casovani;                            // po dobehnuti teto pro
 uint8_t spec_rezim = 0;                                 // podle pripojenych I2C periferii je mozne provozovat zarizeni v ruznych specialnich rezimech //!!(r30s)
 
 uint32_t predchozi_zapis_afd;
+
+char kod_verze[] = "YMD";                               // do CSV zaznamu se trojznakovym kodem zapisuje i verze programu
+char kod_kalibrace[] = "YMD";                           // do CSV zaznamu se trojznakovym kodem zapisuje i datum posledni kalibrace
+char kod_system[] = "000";                              // do CSV zaznamu se trojznakovym kodem zapisuji i dalsi stavove informace o systemu (zapnuta GPS nebo pevne zvolene souradnice)
 
 bool pole_zobr_menu[33];                                // nastavuje, ktere polozky se budou zobrazovat v menu ([0]=List; [1]=Auto; [2]=zona .... [13]=GPS)
 bool prvni_vstup_do_menu = true;                        // pri prvnim vstupu do menu po zapnuti napajeni se hleda nejnizsi zobrazitelna polozka v menu
@@ -671,6 +694,16 @@ float obecna_elevace;
 float obecny_azimut; 
 
 float offset_kompasu;                                   // kvuli spatne nalepenemu kompasu je mozne v urcitem pasmu poopravit sever (-12,8 az 12,7 stupnu)
+
+bool tlUP;
+bool tlDN;
+uint32_t start_stisku_UP;                                // cas stisku tlacitka nahoru
+uint32_t start_stisku_DN;                                // cas stisku tlacitka dolu
+uint8_t ukazatel_azimpole;                               // ukazatel do pole pro vypocet klouzaveho prumeru
+
+bool zacni_prumerovat;
+int16_t akt_azimut;
+int16_t posledni_azimut;
 
 
 uint8_t velikost_pole_prumeru;                          // pocet zaznamu v poli azimutu, ktere se budou pouzivat k prumerovani (pri beznem mereni to bude stejna hodnota jako 'prumery')
@@ -841,6 +874,7 @@ void     LED_R_onoff(bool onoff);                                               
 void     LED_W(bool onoff);                                                                                                            // "led.ino"
 void     LED_Y_onoff(bool onoff);                                                                                                      // "led.ino"
 void     PC_funkce(void);                                                                                                              // "ser_kom.ino"
+char     prevod_na_char(uint8_t vstup);                                                                                                // "stm411.ino"
 void     RGB_LED_info(void);                                                                                                           // "stm411.ino"
 uint8_t  RTC3231_read(uint8_t registr);                                                                                                // "ds3231.ino"
 void     RTC3231_write(uint8_t registr, uint8_t hodnota);                                                                              // "ds3231.ino"
@@ -948,6 +982,7 @@ void     interrupty(void);                                                      
 double   ipart(double x);                                                                                                              // "astro.ino"
 void     kal_postupy(void);                                                                                                            // "autokalibrace.ino"
 void     kalibrace_magnet(bool serlinka);                                                                                              // "kompas.ino"
+void     kalibrace_na_kod(void);                                                                                                       // "stm411.ino"
 void     kalibrace_naklon(void);                                                                                                       // "kompas.ino"
 double   kepler(double m, double ecc, double eps);                                                                                     // "astro.ino"
 void     kolecko(void);                                                                                                                // "displej.ino"
@@ -1011,6 +1046,7 @@ void     prikaz_kalibrator(uint8_t kalib_prikaz, uint16_t kalib_parametr);      
 void     print_co_kam(bool co, bool kam);                                                                                              // "stm411.ino"
 void     pripoj_tecku(void);                                                                                                           // "displej.ino"
 void     priprav_1_zaznam(uint32_t adresa);                                                                                            // "konverze.ino"
+void     priprav_1_zaznam(uint32_t adresa, bool sloupec_system);                                                                       // "konverze.ino"
 void     priprav_radku(uint16_t adr_eeprom);                                                                                           // "rezim30s.ino"
 void     priprava_EEPROM_stopky(uint8_t fce, uint32_t cas_data);                                                                       // "stopky.ino"
 void     priprava_pole_EEPROM(void);                                                                                                   // "stm411.ino"
@@ -1024,12 +1060,8 @@ void     ra_dec_slunce(double t);                                               
 double   range2pi(double pla_X);                                                                                                       // "astro.ino"
 void     reset_AF(void);                                                                                                               // "ds3231.ino"
 uint16_t rezervni_cidlo_1(void);                                                                                                       // "rezervy.ino"
-uint16_t rezervni_cidlo_1(void);                                                                                                       // "rezervy.ino"
-uint16_t rezervni_cidlo_2(void);                                                                                                       // "rezervy.ino"
 uint16_t rezervni_cidlo_2(void);                                                                                                       // "rezervy.ino"
 uint16_t rezervni_cidlo_3(void);                                                                                                       // "rezervy.ino"
-uint16_t rezervni_cidlo_3(void);                                                                                                       // "rezervy.ino"
-uint16_t rezervni_cidlo_4(void);                                                                                                       // "rezervy.ino"
 uint16_t rezervni_cidlo_4(void);                                                                                                       // "rezervy.ino"
 void     rezim30s(void);                                                                                                               // "rezim30s.ino"
 uint16_t rozdil_jasu(uint16_t jas_A, uint16_t jas_B);                                                                                  // "svetlo.ino"
@@ -1064,6 +1096,7 @@ void     stopky(void);                                                          
 uint16_t svetlo_1x(bool mozno_prerusit, bool bzuk);                                                                                    // "svetlo.ino"
 void     svitilna(void);                                                                                                               // "stm411.ino"
 void     sys_info(void);                                                                                                               // "stm411.ino"
+void     system_na_kod(void);                                                                                                          // "stm411.ino"
 void     tajne_funkce(void);                                                                                                           // "ser_kom.ino"
 void     teleread(void);                                                                                                               // "sd_karta.ino"
 uint16_t teplota(bool korekce);                                                                                                        // "bme280.ino"
@@ -1107,6 +1140,7 @@ void     track_GPS(void);                                                       
 uint16_t uhel(void);                                                                                                                   // "kompas.ino"
 float    uhlova_vzdalenost(int16_t azimut1, int16_t elevace1, int16_t azimut2, int16_t elevace2);                                      // "astro.ino"
 void     ukonci_GPX_soubor(void);                                                                                                      // "sd_karta.ino"
+void     verze_na_kod(void);                                                                                                           // "stm411.ino"
 uint16_t vlhkost(void);                                                                                                                // "bme280.ino"
 void     vodovaha_hor(void);                                                                                                           // "kompas.ino"
 void     vodovaha_zen(void);                                                                                                           // "kompas.ino"
@@ -1122,6 +1156,7 @@ uint8_t  vypocet_GLX(void);                                                     
 uint8_t  vypocet_OC(void);                                                                                                             // "dso_db.ino"
 void     vypocty_elongace(int16_t plarok, int16_t plamesic, int16_t pladen, int16_t plahodina, int16_t plaminuta, uint8_t plaindex);   // "astro.ino"
 void     vysilani(void);                                                                                                               // "rs485.ino"
+void     web_reg(void);                                                                                                                // "stm411.ino"
 double   xday2000(int16_t d2000_rok, int16_t d2000_mes, int16_t d2000_den, int16_t d2000_hod, int16_t d2000_min);                      // "astro.ino"
 void     z_LOC_na_Astro_UTC(int16_t offset)    ;                                                                                       // "astro.ino"
 void     zaloz_GPX_soubor(void);                                                                                                       // "sd_karta.ino"
@@ -1132,6 +1167,7 @@ void     zaznam_EEPROM(void);                                                   
 uint16_t zbyvajici_minuty(uint16_t cilove_minuty);                                                                                     // "ds3231.ino"
 int16_t  zjisti_azimut(void);                                                                                                          // "kompas.ino"
 void     zmer_lux(bool prepocitavat , bool infra_par);                                                                                 // "svetlo.ino"
+void     znacka_do_tracku_GPS(uint8_t tlacitko);                                                                                       // "sd_karta.ino"
 void     zobraz_RTC(bool serkom);                                                                                                      // "rtc.ino"
 void     zobraz_RTC(bool serkom, bool secselc);                                                                                        // "rtc.ino"
 void     zobraz_cislo(long cislo, uint8_t styl);                                                                                       // "displej.ino"
@@ -1207,7 +1243,7 @@ void setup(void)
     pocet_bzuku = 5;
     jas_displeje = 3;
 
-    velikost_hlavicky = 287 - (8 * (4-zobraz_rezervy));     // podle skrytych nebo zobrazenych rezervnich sloupcu vypocte sirku textovych vypisu zaznamu a hlavicek
+    velikost_hlavicky = 334 - (9 * (4-zobraz_rezervy));     // podle skrytych nebo zobrazenych rezervnich sloupcu vypocte sirku textovych vypisu zaznamu a hlavicek
 
 // vypocet delky zaznamu podle zvolenych polozek pro ukladani do EEPROM
     delka_zaznamu = 8;
@@ -1265,12 +1301,13 @@ void setup(void)
 #endif
 
     strip.begin();                                                               // start NeoPixelu
+    delay(20);                                                                   // bez pauzy se obcas pri startu rozsvitila zelena LED a zhasla az na konci setupu pomoci "LED_B_onoff(false);"
     strip.setPixelColor(0, 0x000000);                                            // zhasnout vsechny barvy na NeoLED
     strip.show();
     barva_LED = 0;
-
-    peribity_maska = 0b1111111111111111;                     // bitova maska, pri ktere se nehlasi varovani na vypnute periferie
-                                                             //'1' = ignorovat pripadne neshody (nebo neni periferie osazena), '0' = hlasit periferie, ktere nejsou v EEPROM v '1'
+    
+    peribity_maska = 0b1111111111111111;                                         // bitova maska, pri ktere se nehlasi varovani na vypnute periferie
+                                                                                 //'1' = ignorovat pripadne neshody (nebo neni periferie osazena), '0' = hlasit periferie, ktere nejsou v EEPROM v '1'
     if (osazeno_BME280 ) bitClear(peribity_maska,0);
     if (osazeno_LSM303 ) bitClear(peribity_maska,1);
     if (osazeno_SD_card) bitClear(peribity_maska,2);
@@ -1360,6 +1397,8 @@ void setup(void)
     Serial2.begin(pole_baudrate[(EEPROM_read(eeaddr_SLAVE_baud) & 0b00110000) >> 4]);           // RS485  (piny PA2, PA3)
     Serial.setTimeout(500);                                                                     // pro USB linku se zkrati cekani na ParseInt() z 1 sek. na 0,5 sek. 
 
+    verze_na_kod();
+    kalibrace_na_kod();
 
     // vypocet adresy prvniho bajtu posledniho zaznamu
     max_zaznam_EEPROM = eeaddr_MIN_EEPROM + ((eeaddr_MAX_EEPROM - eeaddr_MIN_EEPROM - delka_zaznamu) / delka_zaznamu) * delka_zaznamu;
@@ -1407,8 +1446,6 @@ void setup(void)
     pouzit_modbus = EEPROM_read(eeaddr_modbus_LED) & 0b00000001;        // povoleny nebo zakazany modbus
 
     menu_dis_led = ((EEPROM_read(eeaddr_modbus_LED) & 0b00000010) >> 1); // plne displejove menu, nebo omezene LED menu
-
-
 
     AUTOkom = EEPROM_read(eeaddr_AUTOkom);
     if ((AUTOkom & 0b11000000) > 0)                           // je nastavene automaticke odesilani dat do seriove linky
@@ -1507,7 +1544,6 @@ void setup(void)
     if (selc == 0) leto = false;
     else           leto = true;
 
-
     if (pouzivat_SD_kartu == true)                       // kdyz je nastaveno pouzivani SD karty, ale karta neni zasunuta, zobrazi se pri startu na sekundu varovani, nebo blikne modra LED
       {
         if (digitalRead(pin_karta_IN)== HIGH)            // karta vysunuta
@@ -1533,7 +1569,6 @@ void setup(void)
               }     
           }
       }
-
 
     oddelovaci_bajt = EEPROM_read(eeaddr_oddelovace);
     des_carka         = bitRead(oddelovaci_bajt,2);
@@ -1568,8 +1603,6 @@ void setup(void)
     DSO_prumer_dalekohledu = DSO_pole_prumery_dalekohledu[DSO_index_prumeru];             // prumer dalekohledu v mm
     DSO_delka_dalekohledu = DSO_pole_delky_dalekohledu[DSO_index_ohniska_dalekohledu];    // ohniskova vzdalenost hlavniho zrcadla v mm
     DSO_delka_okularu = DSO_pole_ohniska_okularu[0];                                  // ohniskova delka okularu v mm  (neuklada se do EEPROM, nastavuje se vzdycky na prvni okular)
-
-
 
     float geopomprom = EEPROM_read_int(eeaddr_GEO_lat);
     if (geopomprom > 32767) geopomprom = geopomprom - 65536  ; 
@@ -1706,15 +1739,12 @@ void setup(void)
         while(true)   asm("wfi") ;                       // nekonecna smycka s prechodem procesoru do nizke spotreby, ktera se prerusi az vypnutim napajeni
       }
 
-
     prijem();
 
     zobraz_text(66);                                     // zhasne displej pro pripad, ze by neco zustalo v jeho pametech
 
     LED_B_onoff(false);                                  // zhasne modrou LED
-
-
-    
+   
     // nacteni kalibracnich dat pro svetlo z EEPROM pro cidlo s indexem 1
     for (uint8_t i = 0 ; i < 15 ; i++)
       {
@@ -1786,7 +1816,6 @@ void setup(void)
         if (afd_styl == 1)                   zobraz_text(78);   // "AFd.on"     (AFD je aktivni, pri startu je signalizace na displeji povolena)
         delay(800);
       }
-
 
     if (pouzit_r30s == true)                             // jen kdyz je R30s povolena periferie
       {
@@ -1966,22 +1995,99 @@ void loop(void)
       }
 
 
-    if (digitalRead(pin_tl_up) == LOW)                   // zaznam hodnoty s tlacitkem "NAHORU"
+    if (digitalRead(pin_tl_up) == LOW and tlUP == HIGH)      // detekce hrany stisku tlacitka "NAHORU"
       {
-        delay(20);
-        mereni(1);                                       // parametr je znacka tlacitka, ktera se uklada do zaznamu
-        while (digitalRead(pin_tl_up) == LOW) delay(20); // cekani na uvolneni tlacitka
-        delay (20);                                      // odruseni zakmitu pri uvolneni tlacitka "NAHORU"
+        tlUP = LOW;
+        start_stisku_UP = millis();
+      }
+    
+    if (digitalRead(pin_tl_up) == HIGH and tlUP == LOW)      // detekce hrany uvolneni tlacitka "NAHORU"
+      {
+        tlUP = HIGH;
+        uint32_t doba_drzeni = millis() - start_stisku_UP;
+        if (doba_drzeni >= 100 and doba_drzeni < 1000)       // stisk je delsi nez 0.1 sekundy, ale a kratsi nez 1 sekunda (normalni spusteni mereni)
+          {
+             mereni(1);                                      // parametr je znacka tlacitka, ktera se uklada do zaznamu
+          }
+        // kratsi nebo delsi stisk pri uvolneni nic nedela
+        delay(20);                                           // pri uvolneni se jeste pocka 20ms na odezneni zakmitu
+      }
+    
+    if (digitalRead(pin_tl_up) == LOW and tlUP == LOW)      // trvajici stisk tlacitka "NAHORU"
+      {
+        uint32_t doba_drzeni = millis() - start_stisku_UP;
+        
+        if (doba_drzeni >= 1000 and modul_LSM303DLHC == true)// stisk trva dele nez 1 sekundu a modul pro naklon a kompas je aktivni
+          {
+            while(digitalRead(pin_tl_up) == LOW)            //   ... tak uz se neodskakuje na zadne interrupty a cykluje se ve smycce tak dlouho, dokud je tlacitko stisknute
+              {
+                float akt_naklon = (uhel() - 10000);        // zjisteni aktualniho uhlu zvetseneho o 1000 stupnu v desetinach stupne a prevod na desetinne cislo
+                zobraz_cislo(akt_naklon, 9);                // zobrazi na displeji uhel na 1 desetinne misto s pripadnym znamenkem na prvni segmentovce a znackou uhlu            
+              }
+          }
       }
 
 
-    if (digitalRead(pin_tl_dn) == LOW)                   // zaznam hodnoty s tlacitkem "DOLU"
+    if (digitalRead(pin_tl_dn) == LOW and tlDN == HIGH)      // detekce hrany stisku tlacitka "DOLU"
       {
-        delay(20);
-        mereni(2);                                       // parametr je znacka tlacitka, ktera se uklada do zaznamu
-        while (digitalRead(pin_tl_dn) == LOW) delay(20); // cekani na uvolneni tlacitka
-        delay (20);                                      // odruseni zakmitu pri uvolneni tlacitka "NAHORU"
+        tlDN = LOW;
+        start_stisku_DN = millis();
+        ukazatel_azimpole = 0;                               // vynulovat ukazatel do prumerovaciho pole
+        velikost_pole_prumeru = 5;
+        zacni_prumerovat = false;
       }
+    
+    if (digitalRead(pin_tl_dn) == HIGH and tlDN == LOW)      // detekce hrany uvolneni tlacitka "DOLU"
+      {
+        tlDN = HIGH;
+        uint32_t doba_drzeni = millis() - start_stisku_DN;
+        if (doba_drzeni >= 100 and doba_drzeni < 1000)       // stisk je delsi nez 0.1 sekundy, ale a kratsi nez 1 sekunda (normalni spusteni mereni)
+          {
+             mereni(2);                                      // parametr je znacka tlacitka, ktera se uklada do zaznamu
+          }
+        // kratsi nebo delsi stisk pri uvolneni nic nedela
+        delay(20);                                           // pri uvolneni se jeste pocka 20ms na odezneni zakmitu
+      }
+    
+
+    if (digitalRead(pin_tl_dn) == LOW and tlDN == LOW)      // trvajici stisk tlacitka "DOLU"
+      {
+        uint32_t doba_drzeni = millis() - start_stisku_DN;
+        
+        if (doba_drzeni >= 1000 and modul_LSM303DLHC == true)// stisk trva dele nez 1 sekundu a modul pro naklon a kompas je aktivni
+          {
+            while(digitalRead(pin_tl_dn) == LOW)            //   ... tak uz se neodskakuje na zadne interrupty a cykluje se ve smycce tak dlouho, dokud je tlacitko stisknute
+              {
+                //------------------ mereni, prumerovani a zobrazeni azimutu -----------------
+                uhel();                                                  // uhel nakloneni se pouziva pro urceni, ktere osy magnetometru zvyhodnit ve vypoctech
+                akt_azimut = zjisti_azimut();
+                posledni_azimut = akt_azimut;                            // pro pripad nestabilniho mereni (azimuty se v poli lisi o vic nez 10 stupnu) se signalizuje problem a posledni hodnota
+                pole_azimutu[ukazatel_azimpole] = akt_azimut;
+                ukazatel_azimpole ++;
+                if (ukazatel_azimpole > velikost_pole_prumeru - 1)
+                  {
+                    ukazatel_azimpole = 0;
+                    zacni_prumerovat = true;                            // probehlo alespon 1 kompletni zaplneni pole, zacina se prumerobvat
+                  }
+                if (zacni_prumerovat == true)
+                  {
+                    akt_azimut = prumeruj_azimuty();
+                    if (akt_azimut >= 500)                               // v pripade problemu s prumerovanim ...
+                      { 
+                        akt_azimut = posledni_azimut;                    // ... se nebere posledni hodnota v poli, ale posledni zmerena hodnota
+                        problem_azimutu = true;                          // ale pri zobrazeni se bude signalizovat problem
+                      }
+                    else
+                      {
+                        problem_azimutu = false;                         //  zadny problem s prumerovanim azimutu
+                      }
+                  }
+                zobraz_cislo(constrain(akt_azimut, 0, 359), 15);         // constrain() vyresi problem obcasneho zaokrouhlovani na 360 stupnu
+                //----------------------------------------------------------------------------
+              }
+          }
+      }
+
 
 
     if (digitalRead(pin_tl_ok) == LOW)                   // stisk tlacitka OK (tady se rozlisuje kratky a dlouhy stisk)
@@ -2603,6 +2709,13 @@ void default_kalibrace_svetla(void)
         EEPROM_write_int(58 + posun   ,     0);
         
       }
+
+    zobraz_RTC(false);
+    EEPROM_update(eeaddr_datum_kalibrace    , LOC_rok - 2000);
+    EEPROM_update(eeaddr_datum_kalibrace + 1, LOC_mes);
+    EEPROM_update(eeaddr_datum_kalibrace + 2, LOC_den);
+    
+    kalibrace_na_kod();  
   }
 //----------------------------------------------
 
@@ -2635,6 +2748,15 @@ void default_kalibrace_teploty(void)
 
     EEPROM_write_int(eeaddr_teplotni_kalibrace +24   ,  0);                               // 7. kalibracni bod pro teplotu -  index[6]   
     EEPROM_write_int(eeaddr_teplotni_kalibrace +26   ,  0); 
+
+
+    zobraz_RTC(false);
+    EEPROM_update(eeaddr_datum_kalibrace    , LOC_rok - 2000);
+    EEPROM_update(eeaddr_datum_kalibrace + 1, LOC_mes);
+    EEPROM_update(eeaddr_datum_kalibrace + 2, LOC_den);
+    
+    kalibrace_na_kod();    
+  
   }
 
 // #doc#12
@@ -2748,11 +2870,11 @@ void default_stanoviste(void)
     for (uint8_t i = 1; i < 6 ; i ++)
       {
         kolecko();                                             // vyckavaci kolecko na prostredni sedmisegmentovce    
-        
-        for (uint8_t j = 0; j < 10 ; j ++)
-          {
-            EEPROM_write(eeaddr_stanoviste + ((i-1) * 15) + j , poz_st_txt[i].charAt(j));            
-          }
+
+
+        EEPROM_write_long(eeaddr_stanoviste + ((i-1) * 15)     , 50000000 +  90000000);           // defaultni LAT (50 stupnu severni sirky)
+        EEPROM_write_long(eeaddr_stanoviste + ((i-1) * 15) + 4 , 15000000 + 180000000);           // defaultni LON (15 stupnu vychodni delky)
+        EEPROM_write_int(eeaddr_stanoviste + ((i-1) * 15)  + 8 ,      500 +       500);           // defaultni ALT (500 metru nad morem)
 
         for (uint8_t j = 0; j < 5 ; j ++)
           {
@@ -3695,25 +3817,29 @@ void vypis_EEPROM(uint16_t parametr, uint16_t casova_hloubka, uint16_t dat) // c
 void priprava_pole_EEPROM(void)
   {
     uint32_t tt;
+    system_na_kod();                                                  // v teto verzi pouze zjisti, jestli je zapnuta GPS, nebo jestli je rucne nastavene najake stanoviste
+    
                                                                       // ulozeni merenych hodnot do pole 
-    pole_EEPROM[0] =  0b10000000 + selc;                              // znacka, ze je blok adres v EEPROM obsazeny (bit7='1') jestli je SEC(bit0='0'), nebo SELC(bit0='1')
+    pole_EEPROM[0] =  0b10000000 | leto;                              // znacka, ze je blok adres v EEPROM obsazeny (bit7='1') jestli je SEC(bit0='0'), nebo SELC(bit0='1')
 
     pole_EEPROM[0] = pole_EEPROM[0] | (index_cidla_svetla << 1);      // pro rozsirujici desku s vice cidly svetla se uklada do prvniho bajtu i index cidla svetla 1 az 7
 
     if (GPS_RTC_flag == true)
       {
-        tt = GPS_temp_time;                                           // zjisteni aktualniho casu v GPS (UTC)    
+        tt = GPS_temp_time;                                           // Cas z GPS prevedeny na LOC
       }
     else
       {
-        tt = rtc_korekce();                                           // zjisteni aktualniho casu v RTC (UTC)    
+        tt = rtc_korekce();                                           // zjisteni aktualniho casu v RTC a prevod na LOC    
       }
 
     GPS_RTC_flag = false;                                             // zruseni docasneho pouziti GPS casu misto RTC casu
     
+    if (leto == false) tt = tt - (60*60*zimni_posun);                 // v zime se od zkorigovaneho LOC casu odecte hodina a ziska se tim UTC
+    else               tt = tt - (60*60*letni_posun);                 // v lete se od zkorigovaneho LOC casu odectou 2 hodiny a ziska se tim opet UTC
 
 
-    pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFF;                    // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti a pripadnym prevodem na letni cas)
+    pole_EEPROM[1] =  ((uint32_t)tt >> 24) & 0xFF;                    // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti prvedeny zpatky do UTC)
     pole_EEPROM[2] =  ((uint32_t)tt >> 16) & 0xFF;
     pole_EEPROM[3] =  ((uint32_t)tt >>  8) & 0xFF;
     pole_EEPROM[4] =  ((uint32_t)tt      ) & 0xFF;    
@@ -4260,6 +4386,157 @@ void cti_napajeni(void)
       }
   }
 //----------------------------------------------
+
+
+
+//----------------------------------------------
+//  prevadi cislo 0 az 61 na znaky '0' az '9', nebo 'A' az 'Z', nebo 'a' za 'z'
+char prevod_na_char(uint8_t vstup)
+  {
+     if (vstup < 10)      return '0' + vstup;
+     else if (vstup < 36) return 'A' + vstup - 10;
+     else                 return 'a' + vstup - 36;
+  }
+//----------------------------------------------
+
+
+
+//----------------------------------------------
+// generovani a zobrazeni neverejneho nahodneho klice pro webovou registraci a pro pripadne obnoveni pristupu pri zapomenutem hesle
+//   Cely princip webove registrace je popsan v navodu
+void web_reg(void)
+  {
+    uint16_t soucet = 0;
+    char znak;
+    if (EEPROM_read(eeaddr_key_pass) == 255)                       // pamet je prazdna, klic jeste nebyl vygenerovany
+      {
+        randomSeed(millis());                                      // "web_reg()" se spousti rucne, proto muze byt pouzita casova inicializace generatoru nahodnych cisel
+        Serial.println(lng391);                                    // "... generuji novy registracni klic"
+
+        for (byte pozice = 0; pozice < 7; pozice ++)               // kod bude obsahovat 7 znaku (mala a velka pismena a cisla) a kontrolni soucet
+          {
+             byte nahoda = random(62);                             // celkem 62 moznosti: 26 velkych znaku, 26 malych znaku a 10 ciselnych znaku
+             soucet = soucet + nahoda;
+             znak = prevod_na_char(nahoda);
+             EEPROM_write(eeaddr_key_pass + pozice, znak);         // nahodny, ale citelny znak se ulozi do casti EEPROM, ktera se nikdy neexportuje
+          }
+      }
+
+    soucet = soucet % 62;
+    znak = prevod_na_char(soucet);
+    EEPROM_write(eeaddr_key_pass + 7, znak);                       // kontrolni soucet se zapise na konec klice (na index [7])
+    
+    Serial.println("\n----------");
+    Serial.println(lng129);                                        // "Unikatni identifikace: "
+    Serial.print("0x");
+    Serial.println(ID_char);
+
+    Serial.println(lng389);                                        // "Tajny registracni klic: "
+
+    for (byte pozice = 0; pozice < 8; pozice ++)                   // vypis klice do seriove linky
+      {
+        Serial.write(EEPROM_read(eeaddr_key_pass + pozice));
+      }
+
+    Serial.println("\n----------");
+
+  }
+
+
+//----------------------------------------------
+
+
+
+//----------------------------------------------
+void verze_na_kod(void)
+  {
+    bool err = false;
+   
+    // Extrakce jednotlivych casti datumu
+    uint16_t r = (verzeSW[0] - '0') * 1000 +
+                 (verzeSW[1] - '0') * 100 +
+                 (verzeSW[2] - '0') * 10 +
+                 (verzeSW[3] - '0');
+
+    uint8_t m = (verzeSW[5] - '0') * 10 +
+                (verzeSW[6] - '0');
+
+    uint8_t d = (verzeSW[8] - '0') * 10 +
+                (verzeSW[9] - '0');
+
+
+    // Kontrola rozsahu
+    if (r <= 2025)       err = true;
+    if (m < 1 || m > 12) err = true;
+    if (d < 1 || d > 31) err = true;
+
+    if (err == true)                                           // na zacatku programu je spatne zadana verze programu (#define verzeSW .... )
+      {
+        kod_verze[0] = 'E';
+        kod_verze[1] = 'r';
+        kod_verze[2] = 'r';
+      }
+    else
+      {
+        if      (r < 2051)   kod_verze[0] = 'A' + r - 2025;    // prvni znak oznacuje rok - velka pismena 'A' az 'Z' pro 2025 az 2050.
+        else if (r < 2077)   kod_verze[0] = 'a' + r - 2051;    //                         - mala pismena  'a' az 'z' pro 2051 az 2076.
+        else if (r < 2087)   kod_verze[0] = '0' + r - 2077;    //                         - cisla         '0' az '9' pro roky 2077 az 2086
+        else                 kod_verze[0] = '@';               //                         - cokoliv nad 2086 bude uz jen '@', ale v te dobe uz se program stejne zarazi na problemech s pretecenim datumu a bude se muset stejne opravovat
+
+        kod_verze[1] = 'A' + m - 1;                            // druhy znak oznacuje mesic v rozsahu 'A' (leden) az 'L' (prosinec)
+        
+        if (d < 16)   kod_verze[2] = 'A' + d - 1;              // treti znak oznacuje den v mesici - velka pismena 'A' az 'O' pro 1. az 15.
+        else          kod_verze[2] = 'a' + d - 16;             //                                  - mala pismena  'a' az 'p' pro 16. az 31.
+      }
+  }
+
+  
+//----------------------------------------------
+// prevede datum posledni kalibrace (je ulozeno v EEPROM) na triznakovy kod, ktery se uklada do sloupce "system" v CSV souboru
+void kalibrace_na_kod(void)
+  {
+    bool err = false;
+   
+    uint16_t r = 2000 + EEPROM_read(eeaddr_datum_kalibrace);       // rok kalibrace se do EEPROM uklada jako posledni dvojcisli (26 pro 2026)
+    uint8_t m = EEPROM_read(eeaddr_datum_kalibrace + 1);           // mesic
+    uint8_t d = EEPROM_read(eeaddr_datum_kalibrace + 2);           // den
+
+    // Kontrola rozsahu
+    if (r <= 2025)       err = true;
+    if (m < 1 || m > 12) err = true;
+    if (d < 1 || d > 31) err = true;
+
+    if (err == true)                                               // spatne zadane datum kalibrace
+      {
+        kod_kalibrace[0] = 'E';
+        kod_kalibrace[1] = 'r';
+        kod_kalibrace[2] = 'r';
+      }
+    else
+      {
+        if      (r < 2051)   kod_kalibrace[0] = 'A' + r - 2025;    // prvni znak oznacuje rok - velka pismena 'A' az 'Z' pro 2025 az 2050.
+        else if (r < 2077)   kod_kalibrace[0] = 'a' + r - 2051;    //                         - mala pismena  'a' az 'z' pro 2051 az 2076.
+        else if (r < 2087)   kod_kalibrace[0] = '0' + r - 2077;    //                         - cisla         '0' az '9' pro roky 2077 az 2086
+        else                 kod_kalibrace[0] = '@';               //                         - cokoliv nad 2086 bude uz jen '@', ale v te dobe uz se program stejne zarazi na problemech s pretecenim datumu a bude se muset stejne opravovat
+
+        kod_verze[1] = 'A' + m - 1;                                // druhy znak oznacuje mesic v rozsahu 'A' (leden) az 'L' (prosinec)
+        
+        if (d < 16)   kod_kalibrace[2] = 'A' + d - 1;              // treti znak oznacuje den v mesici - velka pismena 'A' az 'O' pro 1. az 15.
+        else          kod_kalibrace[2] = 'a' + d - 16;             //                                  - mala pismena  'a' az 'p' pro 16. az 31.
+      }
+  }
+//----------------------------------------------
+
+//----------------------------------------------
+// prevede nektre systemove informace na triznakovy kod, ktery se uklada do sloupce "system" v CSV souboru
+void system_na_kod(void)
+  {
+    uint8_t prednast_stan = (EEPROM_read(eeaddr_TS_stanoviste) & 0b11100000) >> 5;     // jako kod do CSV souboru se uklada zvolene stanoviste
+    kod_system[0] = prednast_stan + '0';    // prvni znak udava zvolene cislo stanoviste ('0' az '5')
+    kod_system[1] = '0';                           // druhy znak je nepouzita rezerva
+    kod_system[2] = '0';                           // treti znak je nepouzita rezerva
+  }
+
 
 
 //----------------------------------------------

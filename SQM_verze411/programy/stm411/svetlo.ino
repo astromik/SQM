@@ -481,7 +481,7 @@ uint16_t rozdil_jasu(uint16_t jas_A, uint16_t jas_B)
 // Zkontroluje, jestli zadane hodnoty v korekcni tabulce SVETLA neprekracuji meze a jestli ve sloupci "zmerene hodnoty" (primo z cidla) nejsou stejna cisla.
 // V pripade, ze je neco spatne, zobrazi se na displeji chybove hlaseni "Err-S" a vystrazne pipne.
 // Radka s hodnotou pres rozsah se automaticky smaze.
-// Pokud je problem se stejnymi hodnotami, smazou se obe radky zarven.
+// Pokud je problem se stejnymi hodnotami, smazou se obe radky zaroven.
 //   (smazani znamena nastaveni obou sloupcu na hodnoty 0)
 // !!! MAZANI SE PROVADI POUZE V NACTENEM POLI PROMENNYCH. DATA V EEPROM ZUSTAVAJI BEZE ZMENY !!!
 // Radky s hodnotami [0,0] se ignoruji

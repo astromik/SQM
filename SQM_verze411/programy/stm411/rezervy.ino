@@ -11,7 +11,7 @@ uint16_t rezervni_cidlo_1(void)
     return 11111;                                       // vrati zmerenou hodnotu (pro testovani je tu natvrdo hodnota 11111)
   }
 #else
-uint16_t rezervni_cidlo_1(void)                     // kdyz cidlo pouzito neni
+uint16_t rezervni_cidlo_1(void)                         // kdyz cidlo pouzito neni
   {
     return 0xFFFF;                                      // vraci hodnotu 0xFFFF
   }
@@ -28,7 +28,7 @@ uint16_t rezervni_cidlo_2(void)
     return 22222;                                       // vrati zmerenou hodnotu (pro testovani je tu natvrdo hodnota 22222)
   }
 #else
-uint16_t rezervni_cidlo_2(void)                     // kdyz cidlo pouzito neni
+uint16_t rezervni_cidlo_2(void)                         // kdyz cidlo pouzito neni
   {
     return 0xFFFF;                                      // vraci hodnotu 0xFFFF
   }
@@ -44,7 +44,7 @@ uint16_t rezervni_cidlo_3(void)
     return 33333;                                       // vrati zmerenou hodnotu (pro testovani je tu natvrdo hodnota 33333)
   }
 #else
-uint16_t rezervni_cidlo_3(void)                     // kdyz cidlo pouzito neni
+uint16_t rezervni_cidlo_3(void)                         // kdyz cidlo pouzito neni
   {
     //-----------------------
     // tady cist data pres I2C z nejake adresy a registru
@@ -61,7 +61,7 @@ uint16_t rezervni_cidlo_4(void)
     return 44444;                                       // vrati zmerenou hodnotu (pro testovani je tu natvrdo hodnota 44444)
   }
 #else
-uint16_t rezervni_cidlo_4(void)                     // kdyz cidlo pouzito neni
+uint16_t rezervni_cidlo_4(void)                         // kdyz cidlo pouzito neni
   {
     return 0xFFFF;                                      // vraci hodnotu 0xFFFF
   }

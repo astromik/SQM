@@ -10,13 +10,13 @@
 //  adr. 2  =   0 zachytny bod pro hledani volneho mista. Kazdych 100 zaznamu (1300 bajtu) se zvysi o 1. Rozsah je 0 az 50.
 //  adr. 3  =   1 (0 = probiha mereni, 1 = mereni pozastaveno)
 //  adr. 4  az  5 (velikost osazene pameti - prvni adresa za koncem pouzite pameti. Na tuto adresu se uz nic nezapisuje)
-//  adr. 6  =     posledni vytvareny index souboru "r_30s_01.csv" (pri zapneni pocitadla 0 az 99 se nastavi na 255 a znamena to soubor "r_30s_xx.csv")       
+//  adr. 6  =     posledni vytvareny index souboru "r_30s_01.csv" (pri zaplneni pocitadla 0 az 99 se nastavi na 255 a znamena to soubor "r_30s_xx.csv")       
 //  adr. 7  az  9          .... REZERVA (3 bajty)
 //--------------------
 //       kazdy jeden zaznam (13 bajtu)
-//  adr. 10, 11, 12, 13  ... cas v sekundach od 1.1.1970
+//  adr. 10, 11, 12, 13  ... cas v sekundach od 1.1.1970 (v UTC)
 //  adr. 14, 15          ... teplota
-//  adr. 16, 17          ... vlhkost
+//  adr. 16, 17          ... vlhkost (v nejvyssim bitu obsahuje informaci o letni casove zone - 0=zima; 1=leto)
 //  adr. 18, 19          ... tlak
 //  adr. 20, 21, 22      ... osvetleni v setinach [lx]
 //--------------------
@@ -68,7 +68,10 @@ void rezim30s(void)
         float float_luxy = luxometr_1x();
 
         int_luxy = (uint32_t)((float_luxy * 100.0) + 0.5);
-        uint32_t tt = rtc_korekce();                                             // prevod casu z RTC na mistni cas vcetne autokorekce
+        uint32_t tt = rtc_korekce();                                                  // prevod casu z RTC na mistni cas (LOC) vcetne autokorekce
+
+        if (leto == false) tt = tt - (60*60*zimni_posun);                             // v zime se od zkorigovaneho mistniho (LOC) casu odecte hodina a ziska se tim UTC
+        else               tt = tt - (60*60*letni_posun);                             // v lete se od zkorigovaneho mistniho (LOC) casu odectou 2 hodiny a ziska se tim opet UTC
 
 
    // jen debugovaci vypisy pri kazdem mereni
@@ -108,7 +111,7 @@ void rezim30s(void)
 
 
       
-        pole_EEPROM[0] =  ((uint32_t)tt >> 24) & 0xFF;                           // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti a pripadnym prevodem na letni cas)
+        pole_EEPROM[0] =  ((uint32_t)tt >> 24) & 0xFF;                           // 4 bajty pro pocet sekund od 1.1.1970 (s korekci nepresnosti zpetne prevedeny na UTC)
         pole_EEPROM[1] =  ((uint32_t)tt >> 16) & 0xFF;
         pole_EEPROM[2] =  ((uint32_t)tt >>  8) & 0xFF;
         pole_EEPROM[3] =  ((uint32_t)tt      ) & 0xFF;  
@@ -123,6 +126,8 @@ void rezim30s(void)
         pole_EEPROM[11] = (int_luxy >>  8) & 0xFF;
         pole_EEPROM[12] = (int_luxy      ) & 0xFF;
 
+        if (leto == true)  pole_EEPROM[6] = pole_EEPROM[6] | 0b10000000;        // pokud zaznam probihal s nastavenou letni casovou zonou, nastavi se nejvyssi bit vlhkosti na 1
+                                                                                // v zime zustava tento bit nulovy (vlhkost v setinach procenta nikdy nebude vyssi nez 10000 a to zabira pouze 14 bitu)
        
         for (uint8_t i = 0 ; i< 13 ; i++)
           {
@@ -603,7 +608,12 @@ void seriovy_vypis(uint16_t hranice)
             zobraz_cislo((celkovy_pocet_zaznamu) / 13, 6);                            // na displeji se bude postupne zobrazovat odpocet: "rd.504" az "rd.000"
           }
 
-        uint32_t read_cas = EEPROM_read_long30(adr_eeprom);
+        uint32_t read_cas = EEPROM_read_long30(adr_eeprom);                           // tento cas je v EEPROM ulozeny v UTC
+        byte zona_ve_vlhkosti = (EEPROM_read30(adr_eeprom + 6) >> 7);                 // z nejvyssiho bitu vlhkosti se zjisti casova zona, pri ktere byl porizeny zaznam
+        if (zona_ve_vlhkosti == 1)  read_cas = read_cas + (60*60*letni_posun);        // V lete se k UTC casove znacce pricte letni posun a tim se ziska cas v SELC
+        else                        read_cas = read_cas + (60*60*zimni_posun);        // V zime se k UTC casove znacce pricte zimni posun a tim se ziska cas v SEC
+           
+        
         if (read_cas > hranice and read_cas < 0xFFFFFFFFUL)                           // vypisuji se jen ty zaznamy, ktere maji spravny cas
           {                    
             priprav_radku(adr_eeprom);
@@ -746,7 +756,7 @@ void SD_save30(bool autozaloha , bool ser_print)
         bool open_OK2;
         
     
-        uint32_t tt = rtc_korekce();                                                 // prevod casu z RTC na mistni cas vcetne autokorekce
+        uint32_t tt = rtc_korekce();                                                 // prevod casu z RTC na mistni cas (LOC) vcetne autokorekce
      
         sek1970_datcas(tt,false);
     
@@ -836,7 +846,12 @@ void SD_save30(bool autozaloha , bool ser_print)
                         if ((adr_eeprom-10) % 1300 == 0)        Serial.print('*');        // hvezdicka do bargrafu
                       }
     
-                    uint32_t read_cas = EEPROM_read_long30(adr_eeprom);
+                    uint32_t read_cas = EEPROM_read_long30(adr_eeprom);                   // cas v UTC
+                    byte zona_ve_vlhkosti = (EEPROM_read30(adr_eeprom + 6) >> 7);         // z nejvyssiho bitu vlhkosti se zjisti casova zona, pri ktere byl porizeny zaznam
+                    if (zona_ve_vlhkosti == 1)  read_cas = read_cas + (60*60*letni_posun);// V lete se k UTC casove znacce pricte letni posun a tim se ziska cas v SELC
+                    else                        read_cas = read_cas + (60*60*zimni_posun);// V zime se k UTC casove znacce pricte zimni posun a tim se ziska cas v SEC
+            
+                    
                     if (read_cas > 0 and read_cas < 0xFFFFFFFFUL)                         // na kartu se vypisuji jen ty zaznamy, ktere maji spravny cas
                       {
                         priprav_radku(adr_eeprom);
@@ -899,18 +914,25 @@ void SD_save30(bool autozaloha , bool ser_print)
 void priprav_radku(uint16_t adr_eeprom)
   {
       int16_t LOC_hod_30, LOC_den_30, LOC_mes_30, LOC_min_30, LOC_sek_30;                 // promenne, ktere obsahuji aktualni cas prepocteny z ulozenych sekund v EEPROM
-      uint16_t LOC_rok_30 ;                                                       // rok (od 1970)
-      uint8_t LOC_dvt_30;                                                                // den v tydnu (po ... ne)
+      uint16_t LOC_rok_30 ;                                                               // rok (od 1970)
+      uint8_t LOC_dvt_30;                                                                 // den v tydnu (po ... ne)
 
-      uint32_t read_cas = EEPROM_read_long30(adr_eeprom);
-
+      uint32_t read_cas = EEPROM_read_long30(adr_eeprom);                                 // tento cas se v EEPROM uklada v UTC
+     
       int_teplota = EEPROM_read_int30(adr_eeprom+4);
-      int_vlhkost = EEPROM_read_int30(adr_eeprom+6);
+      int_vlhkost = EEPROM_read_int30(adr_eeprom+6) & 0b0111111111111111;                 // pokud by vlhkost obsahovala v nejvyssim bitu znacku letni casove zony, tak se smaze
       int_tlak    = EEPROM_read_int30(adr_eeprom+8);
       int_luxy    = EEPROM_read_halflong30(adr_eeprom+10);
-    
-      breakTimeFCE(read_cas, mtt_EEPROM);                                             // z poctu sekund od 1.1.1970 se ziska citelny datum a cas
-  
+
+      formatuj_ulong30((adr_eeprom /13)  ,  4,    5);                                 // index polozky v EEPROM
+      formatuj_ulong30(read_cas          ,  17,  10);                                 // cas v sekundach od 1.1.1970
+
+      byte zona_ve_vlhkosti = (EEPROM_read30(adr_eeprom + 6) >> 7);                       // z nejvyssiho bitu vlhkosti se zjisti casova zona, pri ktere byl porizeny zaznam
+      if (zona_ve_vlhkosti == 1)  read_cas = read_cas + (60*60*letni_posun);              // V lete se k UTC casove znacce pricte letni posun a tim se ziska cas v SELC
+      else                        read_cas = read_cas + (60*60*zimni_posun);              // V zime se k UTC casove znacce pricte zimni posun a tim se ziska cas v SEC  
+
+
+      breakTimeFCE(read_cas, mtt_EEPROM);                                                 // z poctu sekund od 1.1.1970 se ziska citelny (LOC) datum a cas
       LOC_dvt_30 = mtt_EEPROM.weekday + 1;
       LOC_den_30 = mtt_EEPROM.day;
       LOC_mes_30 = mtt_EEPROM.month;
@@ -919,8 +941,6 @@ void priprav_radku(uint16_t adr_eeprom)
       LOC_min_30 = mtt_EEPROM.minute;
       LOC_sek_30 = mtt_EEPROM.second;
 
-      formatuj_ulong30((adr_eeprom /13)  ,  4,    5);                                 // index polozky v EEPROM
-      formatuj_ulong30(read_cas          ,  17,  10);                                 // cas v sekundach od 1.1.1970
 
       formatuj_ulong30(LOC_den_30      ,  21,  2);                                    // citelny den
       formatuj_ulong30(LOC_mes_30      ,  24,  2);                                    // citelny mesic
@@ -936,7 +956,7 @@ void priprav_radku(uint16_t adr_eeprom)
       formatuj_float30(citelna_vlhkost(int_vlhkost)  , 255, 63, 3 , 2);               // vlhkost v citelnem desetinnem float formatu
       formatuj_ulong30(citelny_tlak(int_tlak)        ,  77,  6);                      // citelny tlak
 
-      int16_t cely_luxy = int_luxy / 100;                                                 // desetinna cisla v luxech se nezobrazuji jako floaty, ale jako cela cast a desetinna cast zvlast
+      int16_t cely_luxy = int_luxy / 100;                                             // desetinna cisla v luxech se nezobrazuji jako floaty, ale jako cela cast a desetinna cast zvlast
       int16_t zbyly_setiny = int_luxy - (cely_luxy * 100);
       formatuj_ulong30(cely_luxy        , 89, 6 );                                    // cela cast luxu
       formatuj_ulong30(zbyly_setiny     , 92, 2 );                                    // desetinna cast luxu

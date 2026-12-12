@@ -333,7 +333,6 @@ void test_ser_kom(void)
 
         if (funkce == '=')                                                       // '=' testy
           {
-           ukonci_GPX_soubor();
           }
 
 // ----------------------------------------------------------------------------
@@ -426,7 +425,7 @@ void bezkorekcni_funkce(void)                                                   
     if (Serial.available())                                                      // za znakem 'k' jeste neco nasleduje
       {
         char podfunkce = Serial.read();
-        if (podfunkce == USB_fce_1_17)                                           // 'ks'   zobrazeni hodnoty svetla primo z cidla (bez kalibracni korekce)
+        if (podfunkce == USB_fce_1_17)                                           // 'kj'   zobrazeni hodnoty svetla primo z cidla (bez kalibracni korekce)
           {
             Serial.print(lng013);                                                //  Serial.print("Plosny jas bez kalibracni korekce: ");
             mereni(8);
@@ -634,7 +633,7 @@ void PC_funkce(void)                                                       // fu
             posli_kod_f(USB_fce_2_17);                   //  [45] ...   #KJ = kalibracni tabulka pro svetlo
             posli_kod_f(USB_fce_2_18);                   //  [46] ...   #KT = kalibracni tabulka pro teplotu
             posli_kod_f(USB_fce_2_19);                   //  [47] ... #E = editace pozorovacich stanovist
-            posli_kod_f(USB_fce_2_20);                   //  [48] ...   #ET = textove popisy
+            posli_kod_f(USB_fce_2_20);                   //  [48] ...   #ET = souradnice
             posli_kod_f(USB_fce_2_21);                   //  [49] ...   #EG = graficke popisy na displeje
             posli_kod_f(USB_fce_2_22);                   //  [50] ... #N = nastaveni naklonomeru
             posli_kod_f(USB_fce_2_24);                   //  [51] ...   #Ni = informace o naklonomeru
@@ -763,6 +762,7 @@ void PC_funkce(void)                                                       // fu
         //--------------------------------------------------------------------------
             ovladaci_znak = '@';                         // 
             posli_kod_f(USB_fce_3_70);                   //  [145] ...   "@Gf n        ... vypnout (0) nebo zapnout (1) filtrovani souradnic"
+            posli_kod_f(USB_fce_3_71);                   //  [146] ...   "@+           ... registrace do weboveho pristupu"
 
             
             Serial.println(":END");                      // zakoncovaci znacka + <CR><LF>
@@ -1006,29 +1006,36 @@ void servisni_funkce(void)                                                      
                     if (pomprom > 0 and pomprom < 6)                             // index je v povolenem intervalu 1 az 5 cokoliv jineho rusi funkci a pouze vypise aktualni nastaveni
                       {
                         
-                        if (param == USB_fce_2_20)                               // "#ETn "      editace textu
+                        if (param == USB_fce_2_20)                               // "#ET n lat lon alt"   editace souradnic stanoviste
                           {
-                            if (Serial.available()) Serial.read();               // prvni znak (mezera) se zahodi
+                            delay(40);                                           // chvilku pauza, aby se cely retetec stacil nacist do buffer
+                            float   GEO_lat = Serial.parseFloat(); 
+                            float   GEO_lon = Serial.parseFloat(); 
+                            int16_t  GEO_alt = Serial.parseInt(); 
+                            bool GEO_chyba = false;
+                            if (GEO_lat >    90.0 or GEO_lat <  -90.0) GEO_chyba = true;
+                            if (GEO_lon >   180.0 or GEO_lon < -180.0) GEO_chyba = true;
+                            if (GEO_alt > 10000 or GEO_alt < -500) GEO_chyba = true;
 
-                            uint8_t ukazatel = 0;                                   // ostatni se ulozi do EEPROM
-                            while (Serial.available() and ukazatel < 10)         // nikdy se ale neprekroci 10 znaku
+                            if (GEO_chyba == false)
                               {
-                                char param = Serial.read();
-                                if (param < 32 or param > 126 ) param = 32;      // mimo ASCII rozsah se nahrazuje znak mezerou
-                                EEPROM_write(ukazatel + eeaddr_stanoviste + ((pomprom-1) * 15) , param );                      
-                                ukazatel++;
-                              }
+                                if (GEO_lat >= 0) GEO_lat = GEO_lat + 90.0;            // severni polokoule pridava 90 stupnu
+                                else  GEO_lat = -GEO_lat;                             // jizni polokoule jen meni znamenko na kladne
+                                GEO_lat = (uint32_t)(0.5+(GEO_lat * 1000000.0));      // zaokrouhleni na posledni cislo a priprava k zapisu do EEPROM
 
-                            while (ukazatel < 10)                                // doplneni zbytku textu mezerami
-                              {
-                                EEPROM_write(ukazatel + eeaddr_stanoviste + ((pomprom-1) * 15) , 32 );                      
-                                ukazatel++;
+                                if (GEO_lon >= 0) GEO_lon = GEO_lon + 180.0;           // vychodni polokoule pridava 180 stupnu
+                                else  GEO_lon = -GEO_lon;                             // zapadni polokoule jen meni znamenko na kladne
+                                GEO_lon = (uint32_t)(0.5+(GEO_lon * 1000000.0));      // zaokrouhleni na posledni cislo a priprava k zapisu do EEPROM
+
+                                GEO_alt = GEO_alt + 500;
+
+                                EEPROM_write_long(eeaddr_stanoviste + ((pomprom-1) * 15)     , GEO_lat);   // zapis do EEPROM
+                                EEPROM_write_long(eeaddr_stanoviste + ((pomprom-1) * 15) + 4 , GEO_lon);
+                                EEPROM_write_int (eeaddr_stanoviste + ((pomprom-1) * 15) + 8 , GEO_alt);
                               }
-                          
-                          
                           }
 
-                        if (param == USB_fce_2_21)                               // "#EGn "      editace grafiky
+                        if (param == USB_fce_2_21)                               // "#EG n "      editace grafiky
                           {                           
                             uint8_t ukazatel = 0;                                     
                             while (Serial.available() and ukazatel < 5 )         // uklada se maximalne 5 cisel
@@ -1057,13 +1064,53 @@ void servisni_funkce(void)                                                      
             for (uint8_t i = 1; i < 6 ; i++)                                        // na zaver jakekoliv funkce #E se provede vypis
               {
                 Serial.print (i);
-                Serial.print (" - ");
-                for (uint8_t j = 0; j < 10 ; j++)
+                Serial.print (" ... ");
+                int32_t lat = EEPROM_read_long(eeaddr_stanoviste + ((i-1) * 15));
+                int32_t lon = EEPROM_read_long(eeaddr_stanoviste + ((i-1) * 15)+4);
+                int16_t alt = EEPROM_read_int (eeaddr_stanoviste + ((i-1) * 15)+8) - 500;
+
+                if (lat > 90000000UL)
                   {
-                    Serial.write (EEPROM_read(j + eeaddr_stanoviste + ((i-1) * 15)));
+                    Serial.print('N');
+                    lat = lat - 90000000UL;
+                  }
+                else
+                  {
+                    Serial.print('S');                    
                   }
 
-                Serial.print (" - ");
+                if (lat < 10000000)  Serial.print('0');
+                
+                Serial.print (lat / 1000000.0 , 6);
+                Serial.print (" / ");
+
+                if (lon > 180000000UL)
+                  {
+                    Serial.print('E');
+                    lon = lon - 180000000UL;
+                  }
+                else
+                  {
+                    Serial.print('W');                    
+                  }
+
+                if (lon < 100000000)  Serial.print('0');
+                if (lon <  10000000)  Serial.print('0');
+                
+                Serial.print (lon / 1000000.0 , 6);
+                Serial.print (" / ");
+                
+                if (alt < 0) Serial.print('-');
+                else         Serial.print('+');
+                alt = abs(alt);
+                
+                if (alt <  1000)  Serial.print('0');
+                if (alt <   100)  Serial.print('0');
+                if (alt <    10)  Serial.print('0');
+
+                Serial.print (alt);
+
+                Serial.print (" ... ");
                 for (uint8_t j = 0; j < 5 ; j++)
                   {
                     srovnej_pod_sebe(EEPROM_read(j + eeaddr_stanoviste + 10 + ((i-1) * 15)), 4);
@@ -1227,8 +1274,11 @@ void tajne_funkce(void)                                                         
         if (podfunkce == USB_fce_3_03)                                           // "@R" = cteni z EEPROM
           {
             uint32_t adresa = Serial.parseInt();
+
             adresa &= 0x1FFFF;                                                   // ochrana pred prekrocenim adresy (max = 128kB)       
             uint8_t readbajt = EEPROM_read(adresa);
+            if ((adresa >= eeaddr_key_pass) and (adresa <= eeaddr_key_pass+7)) readbajt = 0;     // tajny registracni klic se pri exportu podvrhne nulami
+
             Serial.print("EEPROM[");
             Serial.print(adresa);
             Serial.print("] = 0b");
@@ -1243,18 +1293,20 @@ void tajne_funkce(void)                                                         
             Serial.print(" = ");
             Serial.println(readbajt);
 
-            if (adresa < 131071)
+            if (adresa < 131071) 
               {
+                uint16_t dvojbajt = EEPROM_read_int(adresa);
+                if ((adresa >= eeaddr_key_pass) and (adresa <  eeaddr_key_pass+7)) dvojbajt = 0;     // tajny registracni klic se pri exportu dvojbajtu podvrhne nulami
+                if (adresa == eeaddr_key_pass - 1)               dvojbajt = readbajt * 256;          // specialita pro dvojbajt pred klicem - tam se podvrhne jen LSB, ale MSB zustava platne
+                if (adresa == eeaddr_key_pass + 7)               dvojbajt = EEPROM_read(adresa+1);   // specialita pro dvojbajt za klicem - tam se podvrhne jen MSB, ale LSB zustava platne
+                
                 Serial.print("MSB[");
                 Serial.print(adresa);
                 Serial.print("] + LSB[");
                 Serial.print(adresa + 1);
                 Serial.print("] = (uint16_t) ");
-                Serial.println(EEPROM_read_int(adresa));
-
-              }
-
-          
+                Serial.println(dvojbajt);
+              }          
           }
       
         if (podfunkce == USB_fce_3_04)                                           // "@W" = zapis do EEPROM
@@ -1265,20 +1317,29 @@ void tajne_funkce(void)                                                         
             Serial.print(lng028);                                                //  Serial.print(" puvodni: EEPROM[");
             Serial.print(adresa);
             Serial.print("] = ");
-            Serial.print(EEPROM_read(adresa));
-            wdata &= 0xFF;                                                       // ochrana pred prekrocenim rozsahu dat (0 az 255)             
-            EEPROM_write(adresa, wdata);            
-
-            Serial.print("   <-  ");
-            Serial.println(EEPROM_read(adresa));
-            // v nekterych specialnich pripadech je po zapisu do EEPROM nutny restart
-            switch (adresa)
+            if ((adresa >= eeaddr_key_pass) and (adresa <= eeaddr_key_pass+7))   // tajny registracni klic se pri pokusu o zapis preskakuje
               {
-                case eeaddr_MOD_autoupdate:                                       // zmena automatickeho odesilani dat do seriove linky
-                case eeaddr_bortle:                                               // povoleni nebo zakazani polozky "bortle" v menu "JAS"
-                SOFT_RESET();
-                break;
+                Serial.println(" 0 (LOCK)");
+                if (wdata == 999)    EEPROM_write(adresa, 255);                  // s jedinou vyjimkou "@W 591,999", ktera umoznuje vygenerovat novy tajny klic
               }
+            else                                                                 // u ostatnich adres se precte a vypise puvodni hodnota a prepise se nove zadanou
+              {
+                wdata &= 0xFF;                                                   // ochrana pred prekrocenim rozsahu dat (0 az 255)             
+                Serial.print(EEPROM_read(adresa));
+                EEPROM_write(adresa, wdata);                        
+                Serial.print("   <-  ");
+                Serial.println(EEPROM_read(adresa));
+                // v nekterych specialnich pripadech je po zapisu do EEPROM nutny restart
+                switch (adresa)
+                  {
+                    case eeaddr_MOD_autoupdate:                                  // zmena automatickeho odesilani dat do seriove linky
+                    case eeaddr_bortle:                                          // povoleni nebo zakazani polozky "bortle" v menu "JAS"
+                    SOFT_RESET();
+                    break;
+                  }
+                
+              }
+            
             
           }
 
@@ -1609,8 +1670,8 @@ void tajne_funkce(void)                                                         
         
         
                     Serial.print("GPS satelites: ");
-                    Serial.println(pole_GPS_I2C[21] & 0b00001111);                             // pocet satelitu ve spodnich 4 bitech
-                    
+                    Serial.println(pole_GPS_I2C[21] & 0b00001111);                             // pocet satelitu ve spodnich 4 bitech (kdyz je jich vic nez 15, zobrazi se jen cislo 15)
+                                                                                               //     presny pocet je videt nize v NMEA zpravach
                     Serial.print("GPS xDoP: H= ");
                     if (pole_GPS_I2C[18] == 255 or GPS_alt > 10000)
                       {
@@ -1708,9 +1769,24 @@ void tajne_funkce(void)                                                         
                       {
                         if (GPS_lat <= 180000000UL)                                          // jsou k dispozici nejake realne souradnice
                           {
-                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b00000000) Serial.print("OK ");  // analyza probiha primo desce SQM-GPS na zaklade vyhodnocovani filtru
-                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b01000000) Serial.print("WAR");
-                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b10000000) Serial.print("BAD");
+                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b00000000) Serial.print("OK  ");  // analyza probiha primo desce SQM-GPS na zaklade vyhodnocovani filtru
+                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b01000000) Serial.print("WAR ");
+                            if ((pole_GPS_I2C[21] & 0b11000000) == 0b10000000) Serial.print("BAD ");
+
+                            Serial.print("; Filter_debug: 0x");                                     // debugovaci HEXA info, pro zjisteni, co zpusobuje BAD / WAR stavy (popis v trasovacim GPX souboru)
+                            for (uint8_t i = 32 ; i < 39 ; i++)
+                              {
+                                if (pole_GPS_I2C[i] < 16) Serial.print('0');
+                                Serial.print(pole_GPS_I2C[i],HEX);
+                              }
+    
+                            if (pole_GPS_I2C[17] < 16) Serial.print('0');                    // do debugu pridat jeste PDoP
+                            Serial.print(pole_GPS_I2C[17],HEX);
+                            
+                            if (pole_GPS_I2C[19] < 16) Serial.print('0');                    // a jeste VDoP
+                            Serial.print(pole_GPS_I2C[19],HEX);
+
+                            
                           }
                         else
                           {
@@ -2179,6 +2255,13 @@ void tajne_funkce(void)                                                         
                 }
             }
         }
+
+      if (podfunkce == USB_fce_3_71)                                             // "@+"  registrace do weboveho pristupu
+        {
+          web_reg();
+        }
+
+        
       }
       
     while (Serial.available())  Serial.read();                                   // pripadny zbytek dat v prijimacim bufferu se smaze  
@@ -2406,9 +2489,9 @@ void ser_napoveda2(void)
         Serial.println(lng341);                                                  //  Serial.println("#Mi          ... Info o magnetometru");
       }
 
-    Serial.println(lng212);                                                      //  Serial.println("#E              ... vypis pozorovacich stanovist");
-    Serial.println(lng213);                                                      //  Serial.println("#ETn text       ... editace textu u pozorovacich stanovist");
-    Serial.println(lng214);                                                      //  Serial.println("#EGn g,g,g,g,g  ... editace grafiky u pozorovacich stanovist");
+    Serial.println(lng212);                                                      //  Serial.println("#E                ... vypis pozorovacich stanovist");
+    Serial.println(lng213);                                                      //  Serial.println("#ET n lat lon alt ... editace souradnic u pozorovacich stanovist");
+    Serial.println(lng214);                                                      //  Serial.println("#EG n g,g,g,g,g   ... editace grafiky u pozorovacich stanovist");
 
     Serial.println(lng248);                                                      // "#Xa nn       ... kalibrace luxmetru - parametr 'a'"
     Serial.println(lng249);                                                      // "#Xb nn       ... kalibrace luxmetru - parametr 'b'"
@@ -2475,6 +2558,7 @@ void ser_napoveda3(void)
     Serial.println(lng272);                                                      //  Serial.println("@T           ... HW test"
 
     Serial.println(lng362);                                                      //  Serial.println("@A nnn       ... automaticke odesilani zaznamu do seriove linky (bez vyzadani)"
+    Serial.println(lng390);                                                      //  Serial.println("@+           ... registrace do weboveho pristupu"
 
   }
 //----------------------------------------------
@@ -2633,9 +2717,16 @@ void nastaveni_oddelovacu(void)
 //----------------------------------------------
 void vstup_kalibrace_svetla(void)
   {
+    uint16_t test_zmeny[15][2] ;                                                 // pred kalibraci se sem ulozi aktualni hodnoty
+    for (uint8_t i = 0 ; i < 15 ; i++)
+      {
+        test_zmeny[i][0] = kal_svetlo[i][0];
+        test_zmeny[i][1] = kal_svetlo[i][1];
+      }
+    
     delay(50);                                                                   // v jednom bloku kalibracnich dat budou maximalne 3 radky tabulky (to je maximalne 3*15 = 45 bajtu, takze se to cele vejde do bufferu )
 
-    for (uint8_t i = 0 ; i < 15 ; i++)                                              // vsech 15 pomocnych promennych pro kalibracni tabulku se nastavi mimo rozsah 
+    for (uint8_t i = 0 ; i < 15 ; i++)                                           // vsech 15 pomocnych promennych pro kalibracni tabulku se nastavi mimo rozsah 
       {
          kal_serial[i][0] = 65535;
          kal_serial[i][1] = 65535;
@@ -2698,7 +2789,7 @@ void vstup_kalibrace_svetla(void)
                         Serial.print(i+1);
                         Serial.print("   -      ");
 
-                        if (kal_svetlo[i][0] * kal_svetlo[i][1] > 0)             // obe zadane hodnoty do kalibracni tabulky byly nenulove
+                        if (kal_svetlo[i][0] > 0 and kal_svetlo[i][1] > 0)      // obe zadane hodnoty do kalibracni tabulky byly nenulove
                           {
                             EEPROM_write_int(posun   +   (i * 4)   ,  kal_svetlo[i][0]); 
                             EEPROM_write_int(posun + 2 + (i * 4)   ,  kal_svetlo[i][1]); 
@@ -2728,6 +2819,29 @@ void vstup_kalibrace_svetla(void)
           }
       }
     test_korekcni_tabulky_svetla();                                              // zkontroluje spravne zadane udaje
+
+    bool byla_zmena = false;                                                     // otestuje, jestli behem zadavani hodnot doslo k nejake zmene
+    for (uint8_t i = 0 ; i < 15 ; i++)
+      {
+        if ((test_zmeny[i][0] != kal_svetlo[i][0]) or (test_zmeny[i][1] != kal_svetlo[i][1]))
+          {
+            byla_zmena = true;
+            break;
+          }
+      }
+
+    if (byla_zmena == true)                                                      // kdyz doslo ke zmene hodnot, aktualizuje se datum kalibrace
+      {
+        zobraz_RTC(false);
+        EEPROM_update(eeaddr_datum_kalibrace    , LOC_rok - 2000);
+        EEPROM_update(eeaddr_datum_kalibrace + 1, LOC_mes);
+        EEPROM_update(eeaddr_datum_kalibrace + 2, LOC_den);
+
+        kalibrace_na_kod();                                                      // a rovnou se aktualizuje globalni znacka do CSV souboru
+      }
+
+  
+  
   }
 //----------------------------------------------
 
@@ -2736,9 +2850,17 @@ void vstup_kalibrace_svetla(void)
 //----------------------------------------------
 void vstup_kalibrace_teploty(void)
   {
+
+    uint16_t test_zmeny[7][2] ;                                                  // pred kalibraci se sem ulozi aktualni hodnoty
+    for (uint8_t i = 0 ; i < 7 ; i++)
+      {
+        test_zmeny[i][0] = kal_teplota[i][0];
+        test_zmeny[i][1] = kal_teplota[i][1];
+      }
+    
     delay(50);                                                                   // v jednom bloku kalibracnich dat budou maximalne 4 radky tabulky (max 55 bajtu)
 
-    for (uint8_t i = 0 ; i < 15 ; i++)                                              // vsech 15 pomocnych promennych pro kalibracni tabulku se nastavi mimo rozsah 
+    for (uint8_t i = 0 ; i < 7 ; i++)                                            // vsech 7 pomocnych promennych pro kalibracni tabulku se nastavi mimo rozsah 
       {
          kal_serial[i][0] = 65535;
          kal_serial[i][1] = 65535;
@@ -2796,7 +2918,7 @@ void vstup_kalibrace_teploty(void)
                         Serial.print(i+1);
                         Serial.print("    -    ");
                         
-                        if (kal_teplota[i][0] * kal_teplota[i][1] > 0)           // obe zadane hodnoty do kalibracni tabulky byly nenulove    
+                        if (kal_teplota[i][0] > 0  and kal_teplota[i][1] > 0)     // obe zadane hodnoty do kalibracni tabulky byly nenulove    
                           {
                             EEPROM_write_int(eeaddr_teplotni_kalibrace   + (i * 4)     ,  kal_teplota[i][0]); 
                             EEPROM_write_int(eeaddr_teplotni_kalibrace + 2 + (i * 4)   ,  kal_teplota[i][1]); 
@@ -2825,6 +2947,28 @@ void vstup_kalibrace_teploty(void)
           }
       }
     test_korekcni_tabulky_teploty();                                             // zkontroluje spravne zadane udaje
+
+    bool byla_zmena = false;                                                     // otestuje, jestli behem zadavani hodnot doslo k nejake zmene
+    for (uint8_t i = 0 ; i < 7 ; i++)
+      {
+        if ((test_zmeny[i][0] != kal_teplota[i][0]) or (test_zmeny[i][1] != kal_teplota[i][1]))
+          {
+            byla_zmena = true;
+            break;
+          }
+      }
+
+    if (byla_zmena == true)                                                      // kdyz doslo ke zmene hodnot, aktualizuje se datum kalibrace
+      {
+        zobraz_RTC(false);
+        EEPROM_update(eeaddr_datum_kalibrace    , LOC_rok - 2000);
+        EEPROM_update(eeaddr_datum_kalibrace + 1, LOC_mes);
+        EEPROM_update(eeaddr_datum_kalibrace + 2, LOC_den);
+
+        kalibrace_na_kod();                                                      // a rovnou se aktualizuje globalni znacka do CSV souboru
+      }
+  
+  
   }
 //----------------------------------------------
 
@@ -3226,7 +3370,7 @@ void AUTOdata_USB(void)
     else                                                     // odesilat jako citelny text
       {
 
-        priprav_1_zaznam(AUTOadresa);                        // do globalni promenne 'vystupni retezec' citelny text s jednotlivymi polozkami
+        priprav_1_zaznam(AUTOadresa , true);                 // do globalni promenne 'vystupni retezec' citelny text s jednotlivymi polozkami
         if ((AUTOkom_obsah & 0b00001111) == 15)              // odeslat uplne cely zaznam
           {
             print_co_kam(true, false);                       // Serial.println(vystupni_retezec);

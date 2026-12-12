@@ -310,8 +310,8 @@ void GPS_nastav_cas(uint8_t RTC_param)
     tt = makeTimeFCE(mtt);                                                    // do RTC se uklada vzdycky UTC (nezavisle na SEC nebo SELC)
     if (RTC_param == 1)
       {
-        GPS_temp_time = tt  + 3600;                                           // globalni promenna pro docasne ulozeni GPS casu (v zime se ke GPS casu pricita hodina)
-        if (selc == 1) GPS_temp_time = GPS_temp_time + 3600;                  //    v lete se pricita jeste jedna hodina navic
+        if (leto == false) GPS_temp_time = tt + (60*60*zimni_posun);          // v zime se k UTC pridava hodina - vysledek je tedy v LOC
+        else               GPS_temp_time = tt + (60*60*letni_posun);          // v lete se k UTC pridavaji dve hodiny - vysledek je take v LOC
         GPS_RTC_flag = true;                                                  // pri naslednem vytvareni zaznamu v EEPROM se pouzije cas z predchozi radky
       }
 
