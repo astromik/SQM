@@ -1,0 +1,1193 @@
+﻿
+body     {color: #ffffaa; background-color: #000028; FONT-FAMILY: Arial, Helvetica, sans-serif;}
+
+A        {COLOR: #aaccff;}
+A:hover  {COLOR: #ff0066 }
+
+
+
+.ahlavni
+{
+ COLOR: #ffff00;
+ font-size:17px;
+ font-weight:bold;
+}
+
+.nadpis1 
+{
+ color: #99ff66;
+ background-color: #000028;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:28px;
+ font-weight:bold;
+ text-align:center;
+}
+
+
+.nadpis2 
+{
+ color: #ff9933;
+ background-color: #000028;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:20px;
+ font-weight:bold;
+}
+
+.nadpis3 
+{
+ color: #ff9933;
+ background-color: #000028;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:17px;
+ font-weight:bold;
+}
+
+
+
+.normal 
+{
+ color: #ffffaa;
+ background-color: #000028;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:17px;
+ font-weight:normal;
+}
+
+.jednotky 
+{
+ color: #00ffff;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:12px;
+}
+
+.datcas 
+{
+ color: #00ffff;
+ background-color: #000028;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:17px;
+}
+
+
+.hlavicka
+{
+ color: #000000;
+ background-color: #ff9933;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:17px;
+ font-weight:bold;
+ text-align:center;
+}
+
+.hlavickal
+{
+ color: #000000;
+ background-color: #ff9933;
+ FONT-FAMILY: Arial, Helvetica, sans-serif;
+ font-size:17px;
+ font-weight:bold;
+ text-align:left;
+}
+
+
+.dso
+{
+ background-color: #0A0A50;
+}
+
+
+
+@font-face {
+font-family: 'FixedsysExcelsior301Regular';
+src: url('fnt/fsex300-webfont.eot');
+src: url('fnt/fsex300-webfont.eot?#iefix') format('embedded-opentype'),
+     url('fnt/fsex300-webfont.woff') format('woff'),
+     url('fnt/fsex300-webfont.ttf') format('truetype'),
+     url('fnt/fsex300-webfont.svg#FixedsysExcelsior301Regular') format('svg');
+font-weight: normal;
+font-style: normal;
+-webkit-font-smoothing: none;
+-moz-osx-font-smoothing: none;
+font-smooth:never;
+}
+
+
+.iridiumtab
+{
+font-family: 'FixedsysExcelsior301Regular';
+}
+
+
+
+/* Formul�� pro v�b�r barev grafu */
+
+.tabulka-barev {
+    border-collapse: separate;
+    border-spacing: 20px 12px;
+    margin: 0 auto;
+}
+
+.tabulka-barev td {
+    width: 190px;
+    vertical-align: top;
+    text-align: left;
+}
+
+.tabulka-barev label {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.tabulka-barev input[type="color"] {
+    width: 65px;
+    height: 36px;
+    padding: 3px;
+    cursor: pointer;
+}
+
+/* Navrat do hlavniho uzivatelskeho menu */
+
+.navrat-menu {
+    display: inline-block;
+    width: 130px;
+    margin-top: 25px;
+    margin-bottom: 15px;
+    padding: 5px 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #000000;
+    background-color: #dddddd;
+    border: 1px solid #888888;
+    border-radius: 3px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.navrat-menu:hover {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+
+
+/* Tlacitka pro potvrzeni a obnoveni nastaveni */
+
+.tlacitko-formulare {
+    display: inline-block;
+    padding: 5px 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #000000;
+    background-color: #dddddd;
+    border: 1px solid #888888;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.tlacitko-formulare:hover {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+.tlacitka-formulare {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.tlacitka-formulare .tlacitko-ulozit {
+    grid-column: 2;
+    justify-self: center;
+}
+
+.tlacitka-formulare .tlacitko-vychozi {
+    grid-column: 3;
+    justify-self: end;
+}
+
+
+
+/* Tabulka pro vyber zobrazovanych casti grafu */
+
+.tabulka-voleb {
+    border-collapse: separate;
+    border-spacing: 20px 12px;
+    margin: 0 auto;
+}
+
+.tabulka-voleb td {
+    width: 190px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.tabulka-voleb label {
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tabulka-voleb input[type="checkbox"] {
+    cursor: pointer;
+}
+
+
+/* Hlavni uzivatelska stranka */
+.sqm-obsah { max-width: 920px; margin: 0 auto; padding: 0 12px; }
+.sqm-statistiky { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 10px 0 25px; }
+.sqm-statistiky p { margin: 5px 0; }
+.sqm-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-top: 20px; }
+.sqm-menu a { display: flex; align-items: center; gap: 12px; min-height: 76px; color: #ffff00; font-size: 17px; font-weight: bold; }
+.sqm-menu a:hover { color: #ff0066; }
+.sqm-menu img { width: 64px; height: 64px; flex: 0 0 64px; object-fit: contain; }
+.sqm-odhlaseni { margin: 30px 0 15px; }
+@media (max-width: 650px) {
+    .sqm-statistiky, .sqm-menu { grid-template-columns: 1fr; }
+}
+
+
+
+/* Spolecna maximalni sirka obsahu stranky */
+.obsah-920 {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+/* Datumova pole administracniho exportu */
+.export-datumy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 210px));
+    gap: 20px;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+.export-pole label {
+    display: block;
+    margin-bottom: 5px;
+    text-align: left;
+}
+
+.export-pole input[type="date"] {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 210px;
+}
+
+/* Hlavni akce exportu */
+.export-potvrzeni {
+    text-align: center;
+    margin: 20px 0;
+}
+
+@media (max-width: 480px) {
+    .export-datumy {
+        grid-template-columns: minmax(0, 210px);
+    }
+}
+
+
+/* Mereni SQM � rozlozeni ovladacich prvku a siroke tabulky */
+.vyber-mereni {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    margin-bottom: 15px;
+    margin-left: 90px;
+}
+
+.vyber-mereni label { display: block; width: 100%; margin-bottom: -5px; }
+.vyber-mereni select { min-width: 250px; max-width: 100%; padding: 6px; }
+.strankovani-mereni { text-align: right;  margin: 18px 0;}
+.strankovani-mereni a, .strankovani-mereni strong { margin: 0 5px; }
+.ovladani-mereni { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; margin: 20px 0; }
+.ovladani-mereni .navrat-menu { grid-column: 1; justify-self: start; margin: 0; }
+.ovladani-mereni .ulozit-mereni { grid-column: 3; justify-self: end; white-space: nowrap;}
+.tabulka-mereni-obal { width: 100%; overflow-x: auto; padding-bottom: 12px; }
+.tabulka-mereni { border-collapse: collapse; white-space: nowrap; font-size: 14px; }
+.tabulka-mereni th, .tabulka-mereni td { border: 1px solid #777777; padding: 5px 8px; }
+.tabulka-mereni thead th { background: #ff9933; color: #000000; }
+.tabulka-mereni tbody tr:nth-child(odd) { background: #000028; }
+.tabulka-mereni tbody tr:nth-child(even) { background: #101038; }
+.tabulka-mereni tbody tr:hover { background: #20204b; }
+.spodni-navrat { margin-top: 25px; }
+.aktualni-noc-mereni {margin-left: 90px;}
+@media (max-width: 540px) {
+    .ovladani-mereni {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .ovladani-mereni .ulozit-mereni {
+        grid-column: 2;
+        justify-self: end;
+        white-space: normal;
+    }
+
+    .vyber-mereni,
+    .aktualni-noc-mereni {
+        margin-left: 0;
+    }
+}
+
+
+/* Zverejnovani grafickych vystupu � seznam skupin */
+.vyber-roku-skupin {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+.pole-roku-skupin label {
+    display: block;
+    margin-bottom: 5px;
+    text-align: left;
+}
+.pole-roku-skupin input {
+    width: 105px;
+    box-sizing: border-box;
+    padding: 5px;
+}
+.tabulka-skupin {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: auto;
+    margin: 16px 0;
+    font-size: 14px;
+}
+.tabulka-skupin th,
+.tabulka-skupin td {
+    border: 1px solid #777777;
+    padding: 6px 8px;
+    vertical-align: middle;
+}
+.tabulka-skupin thead th {
+    background: #ff9933;
+    color: #000000;
+    text-align: center;
+}
+.tabulka-skupin tbody tr:nth-child(odd) { background: #000028; }
+.tabulka-skupin tbody tr:nth-child(even) { background: #101038; }
+.tabulka-skupin tbody tr:hover { background: #20204b; }
+.tabulka-skupin .skupiny-identifikator {
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+.tabulka-skupin .skupiny-stred { text-align: center; }
+.tabulka-skupin .skupiny-stred form { margin: 0; }
+.tabulka-skupin .skupiny-stred input[type="checkbox"] { cursor: pointer; }
+.tabulka-skupin .kopirovat-kod { white-space: nowrap; }
+
+/* Sprava stanovist - tabulka v oblasti 920 px */
+.tabulka-stanovist {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    font-size: 14px;
+}
+.tabulka-stanovist th,
+.tabulka-stanovist td {
+    border: 1px solid #777777;
+    padding: 7px 8px;
+    vertical-align: middle;
+}
+.tabulka-stanovist thead th {
+    background-color: #ff9933;
+    color: #000000;
+    text-align: center;
+    white-space: nowrap;
+}
+.tabulka-stanovist tbody tr:nth-child(odd) { background-color: #000028; }
+.tabulka-stanovist tbody tr:nth-child(even) { background-color: #101038; }
+.tabulka-stanovist tbody tr:hover { background-color: #20204b; }
+.tabulka-stanovist td:not(.popis-stanoviste) { white-space: nowrap; }
+.tabulka-stanovist .popis-stanoviste {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.tabulka-stanovist td:first-child,
+.tabulka-stanovist td:last-child { text-align: center; }
+.tabulka-stanovist .odkaz-detail-stanoviste {
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+
+/* Odkazy se vzhledem formularoveho tlacitka */
+.odkaz-tlacitko {
+    text-decoration: none;
+}
+
+.odkaz-tlacitko:hover {
+    text-decoration: none;
+}
+
+/* Export GPX � vyber roku a tlacitko */
+.gpx-formular {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 22px 0;
+}
+.gpx-pole label {
+    display: block;
+    margin-bottom: 5px;
+    text-align: left;
+}
+.gpx-pole input[type="number"] {
+    box-sizing: border-box;
+    width: 110px;
+    padding: 5px;
+}
+
+
+/* Sprava zarizeni SQM */
+.zarizeni-pridani { max-width: 600px; margin: 20px auto 28px; }
+.zarizeni-pole { margin-bottom: 14px; }
+.zarizeni-pole label { display: block; text-align: left; margin-bottom: 5px; }
+.zarizeni-pole input { box-sizing: border-box; width: 100%; max-width: 420px; padding: 6px; }
+.zarizeni-potvrzeni { text-align: center; margin-top: 20px; }
+.tabulka-zarizeni { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabulka-zarizeni th, .tabulka-zarizeni td { border: 1px solid #777777; padding: 6px 8px; vertical-align: middle; }
+.tabulka-zarizeni thead th { background: #ff9933; color: #000000; text-align: center; white-space: nowrap; }
+.tabulka-zarizeni tbody tr:nth-child(odd) { background: #000028; }
+.tabulka-zarizeni tbody tr:nth-child(even) { background: #101038; }
+.tabulka-zarizeni tbody tr:hover { background: #20204b; }
+.tabulka-zarizeni td:first-child, .tabulka-zarizeni td:nth-child(3), .tabulka-zarizeni td:nth-child(4), .tabulka-zarizeni td:nth-child(5) { white-space: nowrap; }
+.tabulka-zarizeni td:nth-child(3), .tabulka-zarizeni td:nth-child(4), .tabulka-zarizeni td:nth-child(5) { text-align: center; }
+.zarizeni-poznamka-form { display: flex; align-items: center; gap: 6px; }
+.zarizeni-poznamka-form input[type="text"] { box-sizing: border-box; width: 100%; min-width: 110px; max-width: 220px; padding: 5px; }
+.zarizeni-poznamka-form button { flex-shrink: 0; }
+.tabulka-zarizeni form { margin: 0; }
+@media (max-width: 650px) { .tabulka-zarizeni { font-size: 12px; } .tabulka-zarizeni th, .tabulka-zarizeni td { padding: 4px; } }
+
+
+
+/* Prehled poctu zarizeni */
+
+.tabulka-pocty-zarizeni {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 15px 0 25px;
+}
+
+.tabulka-pocty-zarizeni th,
+.tabulka-pocty-zarizeni td {
+    border: 1px solid #777777;
+    padding: 8px 12px;
+    text-align: center;
+    width: 33.333%;
+}
+
+.tabulka-pocty-zarizeni th {
+    background-color: #ff9933;
+    color: #000000;
+    font-weight: bold;
+}
+
+.tabulka-pocty-zarizeni td {
+    background-color: #101038;
+    font-size: 18px;
+}
+
+
+
+/* Import CSV - pouze rozlozeni teto stranky. */
+.import-csv-pole label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.import-csv-pole input[type="file"] {
+    max-width: 100%;
+}
+
+.import-csv-odeslat {
+    text-align: center;
+    margin: 22px 0;
+}
+
+.import-csv-zprava {
+    margin: 18px 0;
+}
+
+.import-csv-zaznamy {
+    margin-top: 25px;
+    text-align: center;
+}
+
+
+/* Detail a editace stanoviste */
+.detail-stanoviste .udaje-stanoviste {
+    border-collapse: collapse;
+    max-width: 100%;
+    margin: 16px 0 24px;
+}
+.detail-stanoviste .udaje-stanoviste th,
+.detail-stanoviste .udaje-stanoviste td {
+    padding: 5px 18px 5px 0;
+    text-align: left;
+    vertical-align: top;
+    border: none;
+}
+.detail-stanoviste .udaje-stanoviste th {
+    color: #ff9933;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.detail-stanoviste .udaje-stanoviste td { overflow-wrap: anywhere; }
+.detail-stanoviste .akce-stanoviste { margin: 22px 0; }
+.detail-stanoviste .formular-detail-stanoviste label {
+    display: block;
+    margin-bottom: 5px;
+}
+.detail-stanoviste .formular-detail-stanoviste input[type="text"],
+.detail-stanoviste .formular-detail-stanoviste input[type="number"] {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+.detail-stanoviste .formular-detail-stanoviste input[name="fotografie"] {
+    width: 100%;
+    max-width: 680px;
+}
+.detail-stanoviste .formular-detail-stanoviste textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 680px;
+}
+.detail-stanoviste .formular-detail-stanoviste .ulozit-stanoviste {
+    text-align: center;
+}
+.detail-stanoviste img:not(.leaflet-container img) {
+    max-width: 100%;
+    height: auto;
+}
+.detail-stanoviste .stanoviste-napoveda {
+    color: #cccccc;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 8px 0;
+}
+
+
+@media (max-width: 600px) {
+    .detail-stanoviste .udaje-stanoviste th { white-space: normal; }
+}
+
+/* Fotografie v detailu stanoviste */
+
+.fotografie-stanoviste {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.obal-fotografie {
+    text-align: center;
+}
+
+.upozorneni {
+    color: #ff9999;
+    font-weight: bold;
+    text-align: center;
+    margin: 20px 0;
+}
+
+
+/* Formular pro zalozeni noveho stanoviste */
+
+.nove-stanoviste {
+    box-sizing: border-box;
+    padding: 0 12px;
+}
+
+.nove-stanoviste .nadpis2 {
+    margin-top: 28px;
+    margin-bottom: 16px;
+}
+
+.nove-stanoviste .stanoviste-pole {
+    margin-bottom: 18px;
+}
+
+.nove-stanoviste .stanoviste-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.nove-stanoviste .stanoviste-pole input[type="text"],
+.nove-stanoviste .stanoviste-pole input[type="number"],
+.nove-stanoviste .stanoviste-pole textarea {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 680px;
+    padding: 6px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+}
+
+.nove-stanoviste #stanoviste_nazev {
+    max-width: 450px;
+}
+
+.nove-stanoviste #polomer_m {
+    max-width: 180px;
+}
+
+.nove-stanoviste .stanoviste-souradnice {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 190px));
+    gap: 15px;
+}
+
+.nove-stanoviste .stanoviste-souradnice input {
+    width: 100%;
+}
+
+.nove-stanoviste .stanoviste-pole input[type="file"] {
+    max-width: 100%;
+}
+
+.nove-stanoviste .stanoviste-napoveda {
+    color: #cccccc;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 8px 0;
+}
+
+.nove-stanoviste .stanoviste-potvrzeni {
+    text-align: center;
+    margin: 28px 0;
+}
+
+@media (max-width: 650px) {
+    .nove-stanoviste .stanoviste-souradnice {
+        grid-template-columns: 1fr;
+        gap: 0;
+        max-width: 300px;
+    }
+}
+
+
+/* Prihlasovaci stranka SQM */
+
+.stranka-prihlaseni {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.prihlaseni-obsah {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    padding: 30px 20px;
+}
+
+.prihlaseni-obsah .nadpis1 {
+    margin-top: 0;
+    margin-bottom: 30px;
+}
+
+.prihlaseni-formular {
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.prihlaseni-pole {
+    margin-bottom: 18px;
+}
+
+.prihlaseni-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.prihlaseni-pole input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+}
+
+.prihlaseni-potvrzeni {
+    text-align: center;
+    margin: 25px 0;
+}
+
+.prihlaseni-odkazy {
+    margin-top: 25px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.prihlaseni-odkazy p {
+    margin: 12px 0;
+}
+
+.prihlaseni-zprava {
+    color: #99ff66;
+    text-align: center;
+    margin: 20px 0;
+}
+
+
+
+
+/* Obnova zapomenuteho hesla */
+
+.obnova-hesla {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 640px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.obnova-hesla .nadpis1 {
+    margin-bottom: 28px;
+}
+
+.obnova-hesla .nadpis2 {
+    margin-top: 28px;
+    margin-bottom: 12px;
+}
+
+.obnova-hesla p {
+    line-height: 1.5;
+}
+
+.obnova-uvod {
+    margin: 20px 0 28px;
+}
+
+.obnova-formular {
+    max-width: 400px;
+    margin: 25px auto 30px;
+}
+
+.obnova-pole {
+    margin-bottom: 18px;
+}
+
+.obnova-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.obnova-pole input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+}
+
+.obnova-potvrzeni {
+    text-align: center;
+    margin: 25px 0;
+}
+
+.obnova-informace {
+    margin-top: 35px;
+}
+
+.obnova-navrat {
+    text-align: center;
+    margin: 30px 0;
+}
+
+
+
+/* Potvrzeni zadosti o obnovu hesla */
+
+.obnova-potvrzeni-zprava {
+    max-width: 560px;
+    margin: 35px auto 25px;
+}
+
+.obnova-potvrzeni-zprava .nadpis2 {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.obnova-potvrzeni-zprava p {
+    margin-bottom: 18px;
+    line-height: 1.6;
+}
+
+
+
+
+/* Formular pro nastaveni noveho hesla */
+
+.stranka-nove-heslo {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nove-heslo-obsah {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 440px;
+    padding: 30px 20px;
+}
+
+.nove-heslo-obsah .nadpis1 {
+    margin-top: 0;
+    margin-bottom: 25px;
+}
+
+.nove-heslo-uvod {
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 30px;
+}
+
+.nove-heslo-formular {
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.nove-heslo-pole {
+    margin-bottom: 18px;
+}
+
+.nove-heslo-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.nove-heslo-pole input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+}
+
+.nove-heslo-potvrzeni {
+    text-align: center;
+    margin-top: 28px;
+}
+
+
+
+/* Registrace uzivatelskeho uctu SQM */
+
+.registrace-obsah {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 740px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.registrace-obsah .nadpis1 {
+    margin-bottom: 30px;
+}
+
+.registrace-obsah .nadpis2 {
+    margin-top: 26px;
+    margin-bottom: 16px;
+}
+
+.registrace-obsah p {
+    line-height: 1.5;
+}
+
+.registrace-uvod {
+    margin-bottom: 30px;
+}
+
+.registrace-sekce {
+    margin-bottom: 35px;
+}
+
+.registrace-pole {
+    max-width: 360px;
+    margin-bottom: 18px;
+}
+
+.registrace-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.registrace-pole input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+}
+
+.registrace-napoveda {
+    margin-top: 14px;
+    padding-left: 15px;
+    border-left: 2px solid #555577;
+}
+
+.registrace-napoveda p {
+    margin: 10px 0;
+}
+
+.registrace-tlacitko {
+    text-align: center;
+    margin: 30px 0;
+}
+
+.registrace-zprava {
+    color: #ff9999;
+    font-weight: bold;
+    margin: 20px 0;
+    line-height: 1.5;
+}
+
+.registrace-zprava p {
+    font-weight: normal;
+}
+
+.registrace-dalsi-akce {
+    margin-top: 40px;
+}
+
+.registrace-dalsi-akce form {
+    text-align: center;
+    margin: 20px 0 30px;
+}
+
+.registrace-navrat {
+    text-align: center;
+    margin: 30px 0;
+}
+
+
+
+/* Potvrzeni zmeny e-mailove adresy */
+
+.stranka-zmena-emailu {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.zmena-emailu-obsah {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
+    padding: 30px 20px;
+}
+
+.zmena-emailu-obsah .nadpis1 {
+    margin-top: 0;
+    margin-bottom: 30px;
+}
+
+.zmena-emailu-uvod {
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 25px;
+}
+
+.zmena-emailu-adresa {
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 30px;
+}
+
+.zmena-emailu-adresa strong {
+    color: #99ff66;
+    overflow-wrap: anywhere;
+}
+
+.zmena-emailu-formular {
+    max-width: 340px;
+    margin: 0 auto;
+}
+
+.zmena-emailu-pole {
+    margin-bottom: 18px;
+}
+
+.zmena-emailu-pole label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.zmena-emailu-pole input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+}
+
+.zmena-emailu-potvrzeni {
+    text-align: center;
+    margin-top: 28px;
+}
+
+.zmena-emailu-zprava {
+    text-align: center;
+    line-height: 1.5;
+    margin: 25px 0;
+}
+
+.zmena-emailu-uspech {
+    color: #99ff66;
+}
+
+.zmena-emailu-chyba {
+    color: #ff9999;
+}
+
+
+/* Zalamovani dlouhych hodnot v prehledu osobnich udaju */
+.tabulka-osobni-udaje {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.tabulka-osobni-udaje th {
+    width: 35%;
+}
+
+.tabulka-osobni-udaje td {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+
+.tabulka-stanovist.tabulka-osobni-udaje td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Prehled logovanych udalosti uzivatele */
+
+.obal-tabulky-udalosti {
+    width: 100%;
+    overflow-x: auto;
+    margin: 20px 0 30px;
+}
+
+.tabulka-udalosti {
+    width: 100%;
+}
+
+.tabulka-udalosti th,
+.tabulka-udalosti td {
+    white-space: nowrap;
+}
+
+
+/* Tabulky na strance GDPR */
+
+.obal-tabulky-role {
+    width: 100%;
+    overflow-x: auto;
+    margin: 20px 0 30px;
+}
+
+.tabulka-role {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    font-size: 14px;
+}
+.tabulka-role th,
+.tabulka-role td {
+    border: 1px solid #777777;
+    padding: 7px 8px;
+    vertical-align: middle;
+}
+.tabulka-role thead th {
+    background-color: #ff9933;
+    color: #000000;
+    text-align: left;
+    white-space: wrap;
+}
+.tabulka-role tbody tr:nth-child(odd) { background-color: #000028; }
+.tabulka-role tbody tr:nth-child(even) { background-color: #101038; }
+.tabulka-role tbody tr:hover { background-color: #20204b; }
+
+.tabulka-role td:first-child,
+.tabulka-role td:last-child { text-align: left; }
+
+
+/* Rozlozeni mapy pri editaci stanoviste */
+
+.stanoviste-rozlozeni-mapy {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.stanoviste-udaje-editace {
+    min-width: 0;
+}
+
+.stanoviste-udaje-editace p:first-child {
+    margin-top: 0;
+}
+
+.stanoviste-udaje-editace p:last-child {
+    margin-bottom: 0;
+}
+
+.stanoviste-obal-mapy {
+    min-width: 0;
+}
+
+#mapa-stanoviste {
+    box-sizing: border-box;
+    width: 100%;
+    height: 285px;
+    border: 1px solid #888888;
+    border-radius: 3px;
+    color: #000000;
+}
+
+.stanoviste-napoveda-mapy {
+    color: #cccccc;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    margin: 6px 0 0;
+}
+
+/* Rozlozeni mapy na uzkych displejich */
+
+@media (max-width: 650px) {
+
+    .stanoviste-rozlozeni-mapy {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 15px;
+    }
+
+    #mapa-stanoviste {
+        height: 300px;
+    }
+
+}
+
+

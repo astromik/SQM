@@ -1,0 +1,11 @@
+# Zakaz pristupu ke vsem souborum krome JPEG.
+<FilesMatch "^(?![0-9]+_foto\.jpg$).+">
+    Require all denied
+</FilesMatch>
+
+# Zakaz zpracovani PHP souboru.
+<FilesMatch "\.(php|phtml|phar|php[0-9]*)$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes

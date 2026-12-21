@@ -1,0 +1,5 @@
+
+ukraine  -  white
+4C7BE1   -  FEFEFE
+E0BC00   -  FEFEFF
+FFD500   -  FFFFFE

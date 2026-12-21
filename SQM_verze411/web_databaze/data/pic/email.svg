@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="60" height="60" viewBox="0 0 60 60"
+     role="img" aria-label="Odeslat e-mail">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#11145b"/>
+      <stop offset="1" stop-color="#080b3d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffe17a"/>
+      <stop offset="0.52" stop-color="#ffc84f"/>
+      <stop offset="1" stop-color="#f6ad35"/>
+    </linearGradient>
+    <filter id="softGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded navy tile, matching the existing menu icons -->
+  <rect x="1.5" y="1.5" width="57" height="57" rx="11"
+        fill="url(#tile)"/>
+
+  <!-- Warm yellow-orange envelope outline -->
+  <g fill="none" stroke="url(#gold)" stroke-width="3.8"
+     stroke-linecap="round" stroke-linejoin="round"
+     filter="url(#softGlow)">
+    <rect x="12.5" y="17" width="35" height="27" rx="2.8"/>
+    <path d="M13.8 19 L30 31.2 L46.2 19"/>
+  </g>
+</svg>
