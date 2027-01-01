@@ -5,7 +5,7 @@
 // Detaily (schema, plosnak, navod, fotky):
 //           http://sqm.astromik.org
 //
-#define verzeSW "2026-12-12 (STM32F4x1CEU)"
+#define verzeSW "2027-01-01 (STM32F4x1CEU)"
 //        V desce SQM-GPS je nutna verze programu alespon "2026-09-12..INT" (filtrovani GPS souradnic v trackovacim souboru)
 //============================================================================
 // Odladeno pro Board Manager:
@@ -161,7 +161,7 @@ char EEPROM_verze[] = "ver:010\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  D
 #define eeaddr_elevace_soumrak      476UL    // (1 bajt)    adresa v EEPROM s elevaci Slunce pod horizontem, pri ktere se hlasi uzivatelsky nastavitelny soumrak
 #define eeaddr_GPS_track_id         477UL    // (2 bajty)   adresa v EEPROM, do ktere se uklada stav GPS trasovani (bit15) a poradove cislo trasovaciho souboru (bity 14 az 0)
 #define eeaddr_GPS_track_interval   479UL    // (1 bajt)    adresa v EEPROM, do ktere se uklada pocet sekund mezi zaznamy do trasovaciho GPX souboru (1 az 255)
-#define eeaddr_AUTOkom              480UL    // (1 bajt)    adresa v EEPROM, do ktere se uklada zpusoob automatickeho odesilani dat do seriove linky
+#define eeaddr_AUTOkom              480UL    // (1 bajt)    adresa v EEPROM, do ktere se uklada zpusob automatickeho odesilani dat do seriove linky
 #define eeaddr_CALIB_znacka         481UL    // (1 bajt)    adresa v EEPROM s aktualnim cislem kalibracniho souboru (datum se meni kazdy den, ale tato znacka az po 256 kalibracich)
 #define eeaddr_MOD_autoupdate       482UL    // (1 bajty)   adresa v EEPROM s volbou pro automaticke nastavovani modbusovych registru po ukonceni mereni
 #define eeaddr_bortle               483UL    // (1 bajt)    adresa v EEPROM pomoci ktere je mozne zapnout nebo vypnout zobrazovani polozky "BortL" v menu "Jas" (pro zapnuti je nutne precist upozorneni v navodu)
@@ -173,7 +173,7 @@ char EEPROM_verze[] = "ver:010\r\n";         //  PRI  KAZDE  ZMENE  ROZLOZENI  D
 #define eeaddr_menu_bity            491UL    // (4 bajty)   adresa v EEPROM s povolenymi nebo zakazanymi polozkami v menu
 #define eeaddr_posledni_den         495UL    // (4 bajty)   posledni den, kdy probihal nejaky zaznam. Pouziva se pro vypis posledniho souboru se zaznamy do seriove linky.
 #define eeaddr_AfD                  499UL    // (1 bajt)    adresa v EEPROM s hodnotou jasu pro Alarm for Darkness
-#define eeaddr_stanoviste           500UL    // (75 bajtu)  adresa v EEPROM s 5 prednastavenymi pozorovacimi stanovisti (10 znaku pro nazev a 5 bajtu pro displejovou grafiku)
+#define eeaddr_stanoviste           500UL    // (75 bajtu)  adresa v EEPROM s 5 prednastavenymi pozorovacimi stanovisti (10 bajtu pro souradnice a 5 bajtu pro displejovou grafiku)
 #define eeaddr_txt_zony             575UL    // (8 bajtu)   adresa v EEPROM s oznacenim casovych zon v textovem formatu (napr: "SEC " a "SELC")
 #define eeaddr_luxmetr              583UL    // (6 bajtu)   adresa v EEPROM s kalibracnimi konstantami pro luxmetr
 #define eeaddr_AFD_styl             589UL    // (1 bajt)    adresa v EEPROM s nastavenim chovani AFD
@@ -2820,7 +2820,7 @@ void default_parametry(void)
     EEPROM_write_int(     eeaddr_GPS_track_id  ,            0);                 // cislovani trasovacich souboru od nuly a zastavit trasovani
     EEPROM_write(         eeaddr_GPS_track_interval ,      20);                 // defaultne se trackuje po 20 sekundach
     EEPROM_write(         eeaddr_AUTOkom       ,            0);                 // defaultne se hodnoty do seriovych linek neodesilaji (rezim "master" je VYPNUTY)
-    EEPROM_write(         eeaddr_MOD_autoupdate,            0);                 // defaultne se modbusove registry 30001 az 30031 po kazdem mereni neaktualizuji (musi se vyzadat prikazem 2)
+    EEPROM_write(         eeaddr_MOD_autoupdate,            1);                 // defaultne se modbusove registry 30001 az 30031 po kazdem mereni aktualizuji (nemusi se vyzadat prikazem 2)
     EEPROM_write(         eeaddr_bortle        ,            0);                 // defaultni zobrazeni Bortleho stupne v menu zakazano
     EEPROM_write_int(     eeaddr_DSO_setup     ,       0x0003);                 // nastaveni paramnetru funkce pro urcovani viditelnosti DSO (schopnosti=3, ostatni parametry 0, 0)
     EEPROM_write(         eeaddr_DSO_normal_MSA,          210);                 // normalovy jas oblohy pro urcovani viditelnosti otevrenych hvezdokup
@@ -3887,7 +3887,15 @@ void priprava_pole_EEPROM(void)
 #endif
 
 #ifdef ukladat_GPS
-    pole_EEPROM[indexpole]   = (GPS_lat >> 24) & 0xFF;
+    uint8_t pred_stan = ((EEPROM_read(eeaddr_TS_stanoviste) & 0b11100000) >> 5);
+    if (pred_stan > 0)                                                        // pokud je aktualne prednastavene nejake pozorovaci stanoviste
+      {
+        GPS_lat = EEPROM_read_long(eeaddr_stanoviste + ((pred_stan-1) * 15)) | ((EEPROM_read(eeaddr_TS_stanoviste) & 0b11100000) << 24);  // zapise se do GPS bloku EEPROM na nejvyssi 3 bity a souradnice se vezmou z prednastavene EEPROM
+        GPS_lon = EEPROM_read_long(eeaddr_stanoviste + ((pred_stan-1) * 15) + 4);
+        GPS_alt = EEPROM_read_int(eeaddr_stanoviste + ((pred_stan-1) * 15) + 8);
+      }
+
+    pole_EEPROM[indexpole]   = (GPS_lat >> 24) & 0xFF;                        // souradnice z GPS nebo z prednastavenych stanovist se zapisou do pole_EEPROM
     pole_EEPROM[indexpole+1] = (GPS_lat >> 16) & 0xFF;
     pole_EEPROM[indexpole+2] = (GPS_lat >>  8) & 0xFF;
     pole_EEPROM[indexpole+3] = (GPS_lat      ) & 0xFF;
@@ -3898,10 +3906,6 @@ void priprava_pole_EEPROM(void)
     pole_EEPROM[indexpole+8] = (GPS_alt >>  8) & 0xFF;
     pole_EEPROM[indexpole+9] = (GPS_alt      ) & 0xFF;
 
-    if ((EEPROM_read(eeaddr_TS_stanoviste) & 0b11100000) > 0)                   // pokud je aktualne prednastavene nejake pozorovaci stanoviste, zapise se do GPS bloku EEPROM na nejvyssi 3 bity
-      {
-        pole_EEPROM[indexpole] = (pole_EEPROM[indexpole] | (EEPROM_read(eeaddr_TS_stanoviste) & 0b11100000));
-      }
 
     indexpole = indexpole + 10;
 #endif    

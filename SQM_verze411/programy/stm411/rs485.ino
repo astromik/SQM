@@ -926,7 +926,7 @@ void zpracuj_pozadavek(void)
                 
                 MODdata[59] = 0;                                                       // smaze posledni prikaz
                 
-                for (uint16_t modreg = 30001 ; modreg < 30060 ; modreg ++)         // vypis modbusovych registru v textovem formatu
+                for (uint16_t modreg = 30001 ; modreg < 30060 ; modreg ++)             // vypis modbusovych registru v textovem formatu
                   {
                     Serial2.print('[');
                     Serial2.print(modreg);                                             // cislo registru
@@ -1443,6 +1443,15 @@ void test_485_mod(void)
                 MODdata[59] = 0;                                           // smaze posledni prikaz (14)
               }
 
+
+            if (MODdata[59] == 15)                                         // prikaz pro vynuceny reset
+              {
+                SOFT_RESET();
+                // MODdata[59] = 0;                                        // v tomto pripade neni nutne nastavovat registr na 0, protoze se tak nastavi po resetu
+              }
+
+
+
           }                 
 
 
@@ -1510,12 +1519,23 @@ void EEPROM_to_MOD(uint16_t index_zaznamu)
       }
     else
       {
-        uint32_t cas_EEPROM = (pole_EEPROM[1] << 24) + (pole_EEPROM[2] << 16) + (pole_EEPROM[3] << 8) + pole_EEPROM[4];
+        uint32_t cas_EEPROM = (pole_EEPROM[1] << 24) + (pole_EEPROM[2] << 16) + (pole_EEPROM[3] << 8) + pole_EEPROM[4];   // pocet sekund od 1.1.1970 v UTC
     
         if (index_zaznamu == 0xFFFF)   MODdata[0]  = (adr_dalsiho_zaznamu - eeaddr_MIN_EEPROM) / delka_zaznamu;   // 30001 index zaznamu (poloha v EEPROM) - NENI TO ADRESA V EEPROM!
         else                           MODdata[0]  = index_zaznamu;
+    
+        // prevod z UTC do predpokladaneho mistniho casu podle tehdy nastavene zony leto /zima 
+        //   (predpoklada se, ze od mereni do zobrazeni nedoslo ke zmene casoveho posunu mezi dalsimi zonami - napriklad z Evropy na Ameriku)
+        if ((pole_EEPROM[0] & 0b00000001) == 0)                                       // zimni zona
+          {
+            cas_EEPROM = cas_EEPROM + (60*60*zimni_posun);                            // pro zimni zaznamy se k UTC casu pricte hodina a ziska se tim tehdejsi lokalni zimni cas
+          }
+        else                                                                          // letni zona
+          {
+            cas_EEPROM = cas_EEPROM + (60*60*letni_posun);                            // pro letni zaznamy se k UTC casu prictou dve hodiny a ziska se tim tehdejsi lokalni letni cas
+          }
         
-        breakTimeFCE(cas_EEPROM, mtt_EEPROM);                                         // z poctu sekund od 1.1.1970 se ziska citelny datum a cas
+        breakTimeFCE(cas_EEPROM, mtt_EEPROM);                                         // z poctu sekund od 1.1.1970 se ziska citelny lokalni datum a cas
         
         MODdata[1]  =  (pole_EEPROM[0] << 8) + pole_EEPROM[7];                        // 30002 typ zaznamu (svetlo/stopky/TS...) a specialni znacky k zaznamu (SEC/SELC/stabilita/adresa ...)
     

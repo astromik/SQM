@@ -2993,9 +2993,27 @@ void EEPROM_to_ser_out(uint16_t index_zaznamu)
       }
 
     
-    uint32_t cas_EEPROM = (pole_EEPROM[1] << 24) + (pole_EEPROM[2] << 16) + (pole_EEPROM[3] << 8) + pole_EEPROM[4];
+    uint32_t cas_EEPROM = (pole_EEPROM[1] << 24) + (pole_EEPROM[2] << 16) + (pole_EEPROM[3] << 8) + pole_EEPROM[4];   // v EEPROM je vzdycky cas ulozeny v UTC zone
+
+    // pro rozlozeni na citelny datum a cas se zjisti, jestli byl zaznam porizen v lete nebo v zime
+    // podle toho so odecte AKTUALNE nastaveny letni nebo zimni posun a vysledek se ulozi jako rozlozeny datum a cas
+    //  POZOR: 
+    //             Protoze neni mozne ukladat ke kazdemu zaznamu konkretni casovy posun, muze dojit k problemu pri prenastaveni casovych posunu.
+    //             Predpoklada se, ze se behem vsech mereni strida pouze leto a zima a nedochazi k dalsim presunum mezi zonami.
+    //             Pokud by doslo k prenastaveni posunu nejake zony napriklad z puvodni evropske SEC / SELC na americky PST / PDT,
+    //                  zobrazoval by se vysledny citelny cas pro americkou zonu i presto, ze mereni probihalo v Evrope.
+
+    if ((pole_EEPROM[0] & 0b00000001) == 0)               // zimni zona
+      {
+        cas_EEPROM = cas_EEPROM + (60*60*zimni_posun);    // pro zimni zaznamy se k UTC casu pricte hodina a ziska se tim tehdejsi lokalni zimni cas
+      }
+    else                                                  // letni zona
+      {
+        cas_EEPROM = cas_EEPROM + (60*60*letni_posun);    // pro letni zaznamy se k UTC casu prictou dve hodiny a ziska se tim tehdejsi lokalni letni cas
+      }
+             
         
-    breakTimeFCE(cas_EEPROM, mtt_EEPROM);                                              // z poctu sekund od 1.1.1970 se ziska citelny datum a cas
+    breakTimeFCE(cas_EEPROM, mtt_EEPROM);                                              // z upraveneho EEPROM casu se ziska citelny lokalni datum a cas
 
     ser_out_data[0]  =  index_zaznamu;                                                 // index zaznamu pocitano od 1 (na adrese 700 je index 1)
 

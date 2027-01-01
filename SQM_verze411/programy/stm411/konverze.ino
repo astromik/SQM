@@ -326,11 +326,6 @@ void priprav_1_zaznam(uint32_t adresa, bool sloupec_system)
     //---  LON ---                                                                         // GEO LON   priklad: 114123456 = "+114,123456"
     if (adresa > 0) pom_prom_gps = EEPROM_read_long(indexpole);
     else            pom_prom_gps = (pole_EEPROM[indexpole] << 24) + (pole_EEPROM[indexpole + 1] << 16) + (pole_EEPROM[indexpole + 2] << 8) + pole_EEPROM[indexpole + 3];
-
-    if ( pred_stan > 0  and pred_stan < 6)                                                 // pokud bylo zvolene nejake stanoviste, tak se GEO LON prepise hodnotou tohoto stanoviste z EEPROM
-      {
-        pom_prom_gps = EEPROM_read_long(eeaddr_stanoviste + ((pred_stan-1) * 15) + 4);
-      }
     
     if (pom_prom_gps > 360000000UL)                                                        // mimo rozsah  (+/- 180') s presnosti na 6 desetinnych mist se vejde do uint32_t (4 bajty)
       {    
@@ -363,10 +358,6 @@ void priprav_1_zaznam(uint32_t adresa, bool sloupec_system)
     if (adresa > 0) pom_prom_gps = EEPROM_read_int(indexpole);
     else            pom_prom_gps = (pole_EEPROM[indexpole] << 8) + pole_EEPROM[indexpole+1];
 
-    if ( pred_stan > 0  and pred_stan < 6)                                                 // pokud bylo zvolene nejake stanoviste, tak se GEO ALT prepise hodnotou tohoto stanoviste z EEPROM
-      {
-        pom_prom_gps = EEPROM_read_int(eeaddr_stanoviste + ((pred_stan-1) * 15) + 8);
-      }
 
 
     if (pom_prom_gps > 10000)                                                              // mimo rozsah  ( maximalni vyska muze byt 9500m)
